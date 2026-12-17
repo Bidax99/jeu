@@ -5,6 +5,8 @@ import { io, type Socket } from 'socket.io-client';
 import {
   AUTH_ERRORS,
   type Ack,
+  type CharacterData,
+  type EmoteId,
   type ClientToServerEvents,
   type RoomSettings,
   type RoomState,
@@ -67,6 +69,16 @@ interface GameContextValue {
   leaveRoom: () => Promise<Ack>;
   updateSettings: (changes: Partial<RoomSettings>) => Promise<Ack>;
   startGame: () => Promise<Ack>;
+  /** Envoie le personnage en cours (sans attendre de réponse). */
+  sendCharacter: (c: CharacterData) => void;
+  vote: (votes: Record<string, number>, done: boolean) => Promise<Ack>;
+  nextPhase: () => Promise<Ack>;
+  replay: () => Promise<Ack>;
+  sendEmote: (emote: EmoteId) => void;
+  /** S'abonner aux emotes jouées par les joueurs. Renvoie la fonction de désabonnement. */
+  onEmote: (fn: (playerId: string, emote: EmoteId) => void) => () => void;
+  /** Heure du serveur (corrige le décalage entre les horloges). */
+  serverNow: () => number;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -79,6 +91,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [room, setRoom] = useState<RoomState | null>(null);
   const [myId, setMyId] = useState<string | null>(null);
   const [hasSavedPassword, setHasSavedPassword] = useState(() => !!localStorage.getItem(KEY_PASSWORD));
+  /** Décalage entre l'horloge du serveur et celle de ce PC. */
+  const clockOffset = useRef(0);
+  const emoteListeners = useRef(new Set<(playerId: string, emote: EmoteId) => void>());
 
   const connect = useCallback((password: string) => {
     socketRef.current?.disconnect();
@@ -127,7 +142,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
       saveSession(info);
       setMyId(info.playerId);
     });
-    socket.on('room:state', (state) => setRoom(state));
+    socket.on('room:state', (state) => {
+      if (state?.game) clockOffset.current = state.game.serverNow - Date.now();
+      setRoom(state);
+    });
+    socket.on('player:emote', ({ playerId, emote }) => {
+      for (const fn of emoteListeners.current) fn(playerId, emote);
+    });
     socket.on('notice', (message) => setNotice(message));
   }, []);
 
@@ -182,6 +203,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
       leaveRoom: () => send((s, ack) => s.emit('room:leave', ack)),
       updateSettings: (changes) => send((s, ack) => s.emit('room:settings', changes, ack)),
       startGame: () => send((s, ack) => s.emit('game:start', ack)),
+      sendCharacter: (c) => socketRef.current?.emit('game:character', c),
+      vote: (votes, done) => send((s, ack) => s.emit('game:vote', { votes, done }, ack)),
+      nextPhase: () => send((s, ack) => s.emit('game:next', ack)),
+      replay: () => send((s, ack) => s.emit('game:replay', ack)),
+      sendEmote: (emote) => socketRef.current?.emit('player:emote', { emote }),
+      onEmote: (fn) => {
+        emoteListeners.current.add(fn);
+        return () => emoteListeners.current.delete(fn);
+      },
+      serverNow: () => Date.now() + clockOffset.current,
     }),
     [status, authError, notice, room, myId, hasSavedPassword, connect, send],
   );

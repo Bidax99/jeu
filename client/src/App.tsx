@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useGame } from './net/game-connection';
 import { Atelier } from './pages/Atelier';
+import { GamePage } from './pages/GamePage';
 import { Home } from './pages/Home';
 import { Lobby } from './pages/Lobby';
 
@@ -25,7 +26,15 @@ export function App() {
   return (
     <div className="app">
       {status === 'offline' && <div className="banner">Connexion perdue… reconnexion en cours</div>}
-      {room ? <Lobby room={room} /> : hash === '#atelier' ? <Atelier onBack={() => (window.location.hash = '')} /> : <Home />}
+      {room?.phase === 'partie' && room.game ? (
+        <GamePage room={room} />
+      ) : room ? (
+        <Lobby room={room} />
+      ) : hash === '#atelier' ? (
+        <Atelier onBack={() => (window.location.hash = '')} />
+      ) : (
+        <Home />
+      )}
       {notice && (
         <div className="toast" role="status" onClick={clearNotice}>
           {notice}

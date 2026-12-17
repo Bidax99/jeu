@@ -1,16 +1,23 @@
-// Branche la logique du jeu sur Socket.IO : connexion, mot de passe, salles.
+// Branche la logique du jeu sur Socket.IO : connexion, mot de passe, salles, partie.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Server, Socket } from 'socket.io';
 import {
   AUTH_ERRORS,
   CreateRoomSchema,
+  EmoteRequestSchema,
   HandshakeAuthSchema,
   JoinRoomSchema,
+  LIVE_EMOTE_COOLDOWN_MS,
   UpdateSettingsSchema,
+  VoteSchema,
   type Ack,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@atelier/shared';
 import { AttemptLimiter, passwordMatches, SessionStore } from './auth.js';
+import { ROOT_DIR } from './config.js';
+import { Game } from './game.js';
 import { RoomManager, type Room } from './rooms.js';
 
 /** Données qu'on attache à chaque connexion après vérification. */
@@ -21,8 +28,22 @@ export interface SocketData {
 export type GameServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 
-/** Temps laissé à un joueur déconnecté pour revenir avant de perdre sa place. */
+/** Temps laissé à un joueur déconnecté du salon pour revenir avant de perdre sa place. */
 export const RECONNECT_GRACE_MS = 30_000;
+
+const THEMES_FILE = resolve(ROOT_DIR, 'server', 'src', 'data', 'themes.json');
+
+/** Lit la liste des thèmes à chaque partie : on peut modifier le fichier sans relancer le serveur. */
+function loadThemes(): string[] {
+  try {
+    const data = JSON.parse(readFileSync(THEMES_FILE, 'utf8')) as { themes?: unknown };
+    const list = Array.isArray(data.themes) ? data.themes.filter((t): t is string => typeof t === 'string' && t.trim() !== '') : [];
+    if (list.length) return list;
+  } catch (err) {
+    console.error('⚠️  Impossible de lire themes.json :', err);
+  }
+  return ['Héros mystère'];
+}
 
 export function registerSockets(io: GameServer, password: string): void {
   const rooms = new RoomManager();
@@ -32,10 +53,28 @@ export function registerSockets(io: GameServer, password: string): void {
   const socketOfPlayer = new Map<string, string>();
   /** Minuteurs de « délai de grâce » des joueurs déconnectés. */
   const graceTimers = new Map<string, NodeJS.Timeout>();
+  /** Dernière emote de chaque joueur (anti-spam). */
+  const lastEmote = new Map<string, number>();
 
-  /** Envoie l'état de la salle à tous ses joueurs. */
+  /** Envoie l'état de la salle à chacun de ses joueurs (chacun reçoit sa propre version). */
   const broadcastRoom = (room: Room | undefined) => {
-    if (room) io.to(room.code).emit('room:state', rooms.toPublic(room));
+    if (!room) return;
+    for (const p of room.players) {
+      const socketId = socketOfPlayer.get(p.id);
+      if (socketId) io.to(socketId).emit('room:state', rooms.toPublic(room, p.id));
+    }
+  };
+
+  const startGame = (room: Room) => {
+    room.phase = 'partie';
+    room.game = new Game({
+      players: () => room.players,
+      settings: () => room.settings,
+      themes: loadThemes,
+      changed: () => broadcastRoom(room),
+    });
+    room.game.start();
+    console.log(`🎬 Partie lancée dans la salle ${room.code}`);
   };
 
   // ---------- 1. Vérification du mot de passe, avant même d'accepter la connexion ----------
@@ -58,8 +97,7 @@ export function registerSockets(io: GameServer, password: string): void {
       socket.data.playerId = playerId!;
     } else {
       // Nouvelle identité (premier passage, ou 2e onglet du même navigateur).
-      const fresh = sessions.create();
-      socket.data.playerId = fresh.playerId;
+      socket.data.playerId = sessions.create().playerId;
     }
     next();
   });
@@ -152,11 +190,56 @@ export function registerSockets(io: GameServer, password: string): void {
       handle(ack, () => {
         const res = rooms.checkCanStart(playerId);
         if (!res.ok) return res;
-        // La boucle de jeu (manches, timer, vote) arrive à l'étape 3.
-        io.to(res.value.code).emit('notice', "Tout est prêt ! La boucle de jeu arrive à l'étape 3.");
+        startGame(res.value);
         return { ok: true };
       }),
     );
+
+    // Envoi du personnage : pas de réponse (ça arrive toutes les 5 secondes).
+    socket.on('game:character', (data) => {
+      rooms.getRoomOfPlayer(playerId)?.game?.submitCharacter(playerId, data);
+    });
+
+    socket.on('game:vote', (data, ack) =>
+      handle(ack, () => {
+        const game = rooms.getRoomOfPlayer(playerId)?.game;
+        if (!game) return { ok: false, error: 'Aucune partie en cours.' };
+        const parsed = VoteSchema.safeParse(data);
+        if (!parsed.success) return { ok: false, error: 'Vote invalide (1 à 5 étoiles).' };
+        const error = game.vote(playerId, parsed.data.votes, parsed.data.done);
+        return error ? { ok: false, error } : { ok: true };
+      }),
+    );
+
+    socket.on('game:next', (ack) =>
+      handle(ack, () => {
+        const room = rooms.getRoomOfPlayer(playerId);
+        if (!room?.game || room.hostId !== playerId) return { ok: false, error: "Seul l'hôte peut passer à la suite." };
+        return room.game.skipResults() ? { ok: true } : { ok: false, error: 'Rien à passer pour le moment.' };
+      }),
+    );
+
+    socket.on('game:replay', (ack) =>
+      handle(ack, () => {
+        const res = rooms.backToLobby(playerId);
+        if (!res.ok) return res;
+        broadcastRoom(res.value);
+        return { ok: true };
+      }),
+    );
+
+    socket.on('player:emote', (data) => {
+      const room = rooms.getRoomOfPlayer(playerId);
+      const parsed = EmoteRequestSchema.safeParse(data);
+      if (!room || !parsed.success) return;
+      // Les emotes en direct sont interdites pendant la création, le défilé et le vote (anonymat).
+      const phase = room.game?.phase;
+      if (room.phase === 'partie' && phase !== 'resultats' && phase !== 'podium') return;
+      const now = Date.now();
+      if (now - (lastEmote.get(playerId) ?? 0) < LIVE_EMOTE_COOLDOWN_MS) return;
+      lastEmote.set(playerId, now);
+      io.to(room.code).emit('player:emote', { playerId, emote: parsed.data.emote });
+    });
 
     // ---------- 3. Déconnexion ----------
     socket.on('disconnect', () => {
@@ -166,12 +249,14 @@ export function registerSockets(io: GameServer, password: string): void {
       const room = rooms.setConnected(playerId, false);
       if (!room) return;
       broadcastRoom(room);
-      // On lui garde sa place un moment (le temps de recharger la page).
+      // Au salon, on lui garde sa place un moment (le temps de recharger la page).
+      // Pendant une partie, il garde sa place jusqu'au retour au salon.
       graceTimers.set(
         playerId,
         setTimeout(() => {
           graceTimers.delete(playerId);
-          broadcastRoom(rooms.removePlayer(playerId));
+          const current = rooms.getRoomOfPlayer(playerId);
+          if (current && current.phase === 'lobby') broadcastRoom(rooms.removePlayer(playerId));
         }, RECONNECT_GRACE_MS),
       );
     });

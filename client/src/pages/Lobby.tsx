@@ -10,14 +10,9 @@ import {
   type StyleId,
 } from '@atelier/shared';
 import { Logo } from '../components/Logo';
+import { playerColor } from '../game/util';
 import { useGame } from '../net/game-connection';
 
-/** Une couleur stable par joueur, calculée à partir de son identifiant. */
-function playerColor(id: string): string {
-  let hash = 0;
-  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
-  return `hsl(${Math.abs(hash) % 360} 70% 62%)`;
-}
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);

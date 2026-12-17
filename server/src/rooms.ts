@@ -12,6 +12,7 @@ import {
   type RoomSettings,
   type RoomState,
 } from '@atelier/shared';
+import type { Game } from './game.js';
 
 export interface Player {
   id: string;
@@ -26,6 +27,8 @@ export interface Room {
   players: Player[];
   settings: RoomSettings;
   phase: RoomPhase;
+  /** La partie en cours (null au salon). */
+  game: Game | null;
 }
 
 /** Résultat d'une action : soit ça marche, soit un message d'erreur pour le joueur. */
@@ -86,6 +89,7 @@ export class RoomManager {
       // On copie les réglages par défaut pour ne jamais modifier l'original.
       settings: structuredClone(DEFAULT_SETTINGS),
       phase: 'lobby',
+      game: null,
     };
     this.rooms.set(room.code, room);
     this.roomOfPlayer.set(playerId, room.code);
@@ -97,8 +101,7 @@ export class RoomManager {
     const room = this.rooms.get(code);
     if (!room) return fail(`Aucune salle avec le code ${code}.`);
     if (room.players.length >= MAX_PLAYERS) return fail(`La salle est pleine (${MAX_PLAYERS} joueurs max).`);
-    // Étape 1 : on ne rejoint qu'au salon. (Rejoindre en cours de partie viendra avec la boucle de jeu.)
-    if (room.phase !== 'lobby') return fail('La partie a déjà commencé.');
+    // Pendant une partie, le nouveau venu regarde, puis joue à partir de la manche suivante.
     room.players.push({ id: playerId, nickname: this.uniqueNickname(room, nickname), connected: true });
     this.roomOfPlayer.set(playerId, room.code);
     return ok(room);
@@ -115,6 +118,7 @@ export class RoomManager {
     room.players = room.players.filter((p) => p.id !== playerId);
     this.roomOfPlayer.delete(playerId);
     if (room.players.length === 0) {
+      room.game?.destroy();
       this.rooms.delete(room.code);
       return undefined;
     }
@@ -158,18 +162,32 @@ export class RoomManager {
     const room = this.getRoomOfPlayer(playerId);
     if (!room) return fail("Tu n'es dans aucune salle.");
     if (room.hostId !== playerId) return fail("Seul l'hôte peut lancer la partie.");
+    if (room.phase !== 'lobby') return fail('La partie est déjà lancée.');
     const present = room.players.filter((p) => p.connected).length;
     if (present < MIN_PLAYERS) return fail(`Il faut au moins ${MIN_PLAYERS} joueurs connectés.`);
     if (room.players.length > MAX_PLAYERS) return fail(`${MAX_PLAYERS} joueurs maximum.`);
     return ok(room);
   }
 
-  /** Version « publique » de la salle, envoyée à tous les joueurs (sans aucun secret). */
-  toPublic(room: Room): RoomState {
+  /** Retour au salon après une partie : on oublie la partie et les joueurs partis. */
+  backToLobby(playerId: string): Result<Room> {
+    const room = this.getRoomOfPlayer(playerId);
+    if (!room) return fail("Tu n'es dans aucune salle.");
+    if (room.hostId !== playerId) return fail("Seul l'hôte peut relancer.");
+    room.game?.destroy();
+    room.game = null;
+    room.phase = 'lobby';
+    for (const p of room.players.filter((pl) => !pl.connected)) this.removePlayer(p.id);
+    return ok(room);
+  }
+
+  /** Version « publique » de la salle pour un joueur (sans aucun secret des autres). */
+  toPublic(room: Room, forPlayerId = ''): RoomState {
     return {
       code: room.code,
       phase: room.phase,
       settings: room.settings,
+      game: room.game ? room.game.toPublic(forPlayerId) : null,
       players: room.players.map((p) => ({
         id: p.id,
         nickname: p.nickname,

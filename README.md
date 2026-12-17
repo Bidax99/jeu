@@ -4,7 +4,7 @@ Un jeu de soirée entre amis : chacun crée un personnage sur un thème imposé,
 
 Le jeu tourne **sur ton PC**. Tes amis le rejoignent depuis leur navigateur. Pas de compte, pas d’hébergement, rien de payant, et ça marche même sans Internet.
 
-> **État actuel : étape 2 sur 6.** On peut entrer avec le mot de passe, créer une salle, la rejoindre avec son code et régler la partie. L’**atelier solo** permet de créer son personnage en style Cartoon (bouton « S’entraîner dans l’atelier » sur l’accueil). La vraie partie arrive à l’étape 3.
+> **État actuel : étape 3 sur 6.** Une partie complète se joue : création chronométrée sur un thème, défilé anonyme, vote par étoiles, résultats, podium, galerie et export PNG. Pour l’instant, seul le style Cartoon est disponible et la phase Pouvoirs n’a qu’un écran d’attente (elles arrivent aux étapes 4 et 5).
 
 ---
 
@@ -90,6 +90,17 @@ Ouvre plusieurs **onglets** sur le jeu : chaque onglet est un joueur différent.
 3. Dans l’onglet 1 (l’hôte, avec la couronne 👑), change les réglages : l’onglet 2 les voit bouger en direct.
 4. Recharge l’onglet 2 (F5) : il retrouve sa place dans la salle.
 5. Dans l’onglet 1, clique sur « Quitter la salle » : l’onglet 2 devient l’hôte.
+
+**Faire une partie complète rapide** (avec 2 ou 3 onglets) :
+
+1. L’hôte règle **Manches = 1**, **Phase Apparence = 1 min** et décoche **Phase Pouvoirs**, puis clique sur « Lancer la partie ».
+2. Tous les onglets reçoivent le même thème. Crée ton perso (bips à 30 s et 10 s). Ton perso part tout seul au serveur toutes les 5 secondes.
+3. À zéro, c’est le **défilé** : chaque perso passe 8 secondes, sans le nom de son auteur.
+4. **Vote** : donne de 1 à 5 étoiles aux autres persos (pas au tien), puis « Valider mes votes ». Quand tout le monde a validé, on passe directement aux résultats.
+5. **Résultats** : les auteurs sont révélés. Points = moyenne des étoiles × 100, et +50 pour le meilleur perso.
+6. **Podium** : les 3 meilleurs, la galerie de toutes les manches, le bouton pour **télécharger ton perso en PNG**, et « Rejouer » pour l’hôte.
+
+Astuce : recharge un onglet (F5) en pleine création, tu retrouves ton perso là où tu l’avais laissé.
 
 ---
 
