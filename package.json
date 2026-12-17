@@ -1,0 +1,21 @@
+{
+  "name": "atelier-des-heros",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Jeu de soirée : créez un héros sur un thème imposé, puis votez !",
+  "type": "module",
+  "workspaces": ["shared", "server", "client"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "concurrently -k -n serveur,client -c magenta,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run typecheck && npm run build -w client && npm run build -w server",
+    "start": "npm run build && node server/dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p client"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
