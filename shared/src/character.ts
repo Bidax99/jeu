@@ -283,6 +283,8 @@ export const CharacterDataSchema = z.object({
     height: unit,
     build: unit,
     shape: unit,
+    /** Silhouette (style 3D) : 0 = féminine, 1 = masculine. Absente des anciens persos. */
+    gender: unit.optional(),
     wings: WINGS.schema,
     tail: TAILS.schema,
     horns: HORNS.schema,
