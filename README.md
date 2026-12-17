@@ -8,6 +8,18 @@ Le jeu tourne **sur ton PC**. Tes amis le rejoignent depuis leur navigateur. Pas
 
 ---
 
+## 🚀 Le plus simple : double-clic
+
+1. Installe **Node.js** (version LTS) depuis <https://nodejs.org> si ce n’est pas déjà fait.
+2. Dans le dossier du jeu, **double-clique sur `Lancer le jeu.bat`**.
+   - La première fois, il installe tout seul ce qu’il faut et te demande le mot de passe de la partie.
+   - Ensuite, le navigateur s’ouvre tout seul sur le jeu.
+3. Garde la fenêtre noire ouverte pendant la partie. Pour arrêter le jeu, ferme-la.
+
+Les sections suivantes expliquent la même chose « à la main », si tu préfères.
+
+---
+
 ## 1. Installation (une seule fois)
 
 ### a) Installer Node.js

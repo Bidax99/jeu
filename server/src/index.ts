@@ -1,4 +1,5 @@
 // Point d'entrée du serveur : Express (pages web) + Socket.IO (temps réel).
+import { exec } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
@@ -46,7 +47,16 @@ httpServer.on('error', (err: NodeJS.ErrnoException) => {
   throw err;
 });
 
+/** Ouvre le jeu dans le navigateur (demandé par « Lancer le jeu.bat »). */
+function openBrowser(url: string) {
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => {
+    /* pas de navigateur : tant pis, l'adresse est affichée dans le terminal */
+  });
+}
+
 httpServer.listen(config.port, '0.0.0.0', () => {
+  if (process.env.OUVRIR_NAVIGATEUR === '1') openBrowser(`http://localhost:${config.port}`);
   console.log(`\n🎨 Atelier des Héros : serveur prêt sur le port ${config.port}`);
   console.log(`   Sur ce PC      : http://localhost:${config.port}`);
   for (const ip of localIps()) console.log(`   Pour tes amis  : http://${ip}:${config.port}`);
