@@ -1476,3 +1476,363 @@ fieldset:disabled {
   border-radius: 14px;
   overflow: hidden;
 }
+
+/* =====================================================================
+   Phase Pouvoirs (étape 5)
+   ===================================================================== */
+.chip--icon {
+  font-size: 1.2rem;
+  padding: 4px 9px;
+}
+
+.badge--magic {
+  background: rgba(180, 92, 255, 0.22);
+  color: #d9b3ff;
+}
+
+.power-stage {
+  position: relative;
+}
+
+.power-stage__view {
+  width: 100%;
+  height: 100%;
+}
+
+.power-stage__fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.power-icon svg,
+.mini-icon svg,
+.power-choice__icon svg,
+.power-card__icon svg,
+.parade__caption-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tab__icon.power-icon {
+  width: 34px;
+  height: 34px;
+  display: block;
+  margin: 0 auto;
+}
+
+.power-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 12px;
+}
+
+.power-card__icon {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+}
+
+.power-card__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.power-card__text small {
+  color: var(--muted);
+}
+
+.input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.text-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--card-border);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  resize: none;
+}
+
+.text-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.control__label small {
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+.power-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+
+.power-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 2px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.power-choice--on {
+  border-color: var(--accent);
+  background: rgba(255, 184, 77, 0.15);
+}
+
+.power-choice__emoji {
+  font-size: 1.5rem;
+}
+
+.power-choice__icon {
+  width: 38px;
+  height: 38px;
+}
+
+.emote-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.emote-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 2px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.emote-card--on {
+  border-color: var(--accent);
+  background: rgba(255, 184, 77, 0.15);
+}
+
+.emote-card__icon {
+  font-size: 1.8rem;
+}
+
+.emote-card__rank {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--font-title);
+}
+
+/* Légende des capacités pendant le défilé */
+.parade__caption {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 92%;
+  padding: 8px 16px 8px 8px;
+  border-radius: 16px;
+  background: rgba(20, 10, 40, 0.8);
+  backdrop-filter: blur(4px);
+  animation: caption-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.parade__caption span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.parade__caption strong {
+  font-family: var(--font-title);
+  font-size: 1.2rem;
+}
+
+.parade__caption small {
+  color: var(--muted);
+}
+
+.parade__caption-icon {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+}
+
+.parade__caption-emoji {
+  font-size: 1.8rem;
+}
+
+@keyframes caption-in {
+  from {
+    transform: translate(-50%, -20px) scale(0.8);
+    opacity: 0;
+  }
+}
+
+.vote-card__powers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.vote-card__powers li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+/* ---------- Emotes en direct ---------- */
+.live-avatar {
+  position: relative;
+}
+
+.live-avatar__view {
+  width: 100%;
+  height: 100%;
+}
+
+.live-avatar__bubble {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.1rem;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  animation: pop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  z-index: 2;
+}
+
+.player__live {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 30%, #4a3778, #2a1b47);
+  border: 2px solid var(--card-border);
+  flex-shrink: 0;
+}
+
+.player__live .live-avatar__view {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.emote-keys {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding-bottom: 6px;
+}
+
+.emote-keys__label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.emote-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 5px;
+  border-radius: 12px;
+  border: 2px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.emote-key:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+.emote-key kbd {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--font-title);
+  font-size: 0.75rem;
+}
+
+.emote-key__icon {
+  font-size: 1.1rem;
+}
+
+.emote-keys__cool {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.result__view.live-avatar .live-avatar__view {
+  border-radius: 10px;
+  overflow: hidden;
+}

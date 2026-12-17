@@ -1,0 +1,68 @@
+{
+ "id": "clin",
+ "name": "Clin d'œil",
+ "duration": 1900,
+ "tracks": {
+  "tete": [
+   {
+    "t": 0.2,
+    "r": 9,
+    "ease": "rebond"
+   },
+   {
+    "t": 0.8,
+    "r": 9
+   }
+  ],
+  "bras-d-haut": [
+   {
+    "t": 0.2,
+    "r": 58,
+    "ease": "rebond"
+   },
+   {
+    "t": 0.8,
+    "r": 58
+   }
+  ],
+  "bras-d-bas": [
+   {
+    "t": 0.2,
+    "r": 95
+   },
+   {
+    "t": 0.8,
+    "r": 95
+   }
+  ],
+  "corps": [
+   {
+    "t": 0.2,
+    "x": 4
+   },
+   {
+    "t": 0.8,
+    "x": 4
+   }
+  ]
+ },
+ "expressions": [
+  {
+   "t": 0.2,
+   "mouth": "moqueur",
+   "eyes": "clin"
+  },
+  {
+   "t": 0.8,
+   "mouth": "sourire",
+   "eyes": "ouverts"
+  }
+ ],
+ "effects": [
+  {
+   "t": 0.22,
+   "effect": "eclats",
+   "length": 0.35
+  }
+ ]
+}

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { PublicGame } from '@atelier/shared';
 import { sounds } from '../audio';
 import { CharacterView } from '../components/CharacterView';
+import { capaciteIcon } from '../powers/icon';
 import { useGame } from '../net/game-connection';
 import { Stars } from './Stars';
 import { TimerPill } from './TimerPill';
@@ -51,6 +52,16 @@ export function VotePhase({ game }: { game: PublicGame }) {
           return (
             <article key={e.entryId} className={own ? 'vote-card vote-card--own' : 'vote-card'} style={{ animationDelay: `${i * 70}ms` }}>
               <CharacterView character={e.character} className="vote-card__view" />
+              {e.character.capacites.length > 0 && (
+                <ul className="vote-card__powers">
+                  {e.character.capacites.map((cap, j) => (
+                    <li key={j} title={cap.description}>
+                      <span className="mini-icon" dangerouslySetInnerHTML={{ __html: capaciteIcon(cap, `v${i}${j}`) }} />
+                      {cap.nom || 'Capacité'}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {own ? (
                 <p className="vote-card__own">C’est le tien !</p>
               ) : (

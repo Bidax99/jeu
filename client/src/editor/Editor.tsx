@@ -2,7 +2,7 @@
 // Il sert en solo (page Atelier) et servira pendant les manches (étape 3).
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { STYLE_IDS, STYLE_NAMES, type CharacterData, type StyleId } from '@atelier/shared';
-import { DEMO_EMOTES } from '../anim/library';
+import { ALL_EMOTES, EMOTE_ICONS } from '../anim/library';
 import { CharacterView, type CharacterViewHandle } from '../components/CharacterView';
 import { getStylePack, STYLE_PACKS } from '../styles';
 import { ChoiceControl, ColorControl, SliderControl, ToggleControl } from './controls';
@@ -140,9 +140,9 @@ export function Editor({ initial, onChange, allowedStyles = STYLE_IDS, header }:
         </div>
         <div className="emote-bar">
           <span>Tester :</span>
-          {DEMO_EMOTES.map((anim) => (
-            <button key={anim.id} className="chip" onClick={() => preview.current?.play(anim)}>
-              ▶ {anim.name}
+          {ALL_EMOTES.map((anim) => (
+            <button key={anim.id} className="chip chip--icon" title={anim.name} onClick={() => preview.current?.play(anim)}>
+              {EMOTE_ICONS[anim.id as keyof typeof EMOTE_ICONS]}
             </button>
           ))}
         </div>

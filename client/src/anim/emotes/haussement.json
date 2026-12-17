@@ -1,0 +1,89 @@
+{
+ "id": "haussement",
+ "name": "Haussement d’épaules",
+ "duration": 2100,
+ "tracks": {
+  "bras-d-haut": [
+   {
+    "t": 0.25,
+    "r": 32,
+    "y": -8,
+    "ease": "rebond"
+   },
+   {
+    "t": 0.75,
+    "r": 32,
+    "y": -8
+   }
+  ],
+  "bras-d-bas": [
+   {
+    "t": 0.25,
+    "r": 78
+   },
+   {
+    "t": 0.75,
+    "r": 78
+   }
+  ],
+  "bras-g-haut": [
+   {
+    "t": 0.25,
+    "r": 32,
+    "y": -8,
+    "ease": "rebond"
+   },
+   {
+    "t": 0.75,
+    "r": 32,
+    "y": -8
+   }
+  ],
+  "bras-g-bas": [
+   {
+    "t": 0.25,
+    "r": 78
+   },
+   {
+    "t": 0.75,
+    "r": 78
+   }
+  ],
+  "cou": [
+   {
+    "t": 0.25,
+    "y": 4
+   },
+   {
+    "t": 0.75,
+    "y": 4
+   }
+  ],
+  "tete": [
+   {
+    "t": 0.25,
+    "r": 8,
+    "y": 3
+   },
+   {
+    "t": 0.75,
+    "r": 8,
+    "y": 3
+   }
+  ]
+ },
+ "expressions": [
+  {
+   "t": 0.2,
+   "mouth": "moqueur",
+   "eyes": "ouverts"
+  }
+ ],
+ "effects": [
+  {
+   "t": 0.3,
+   "effect": "sueur",
+   "length": 0.5
+  }
+ ]
+}

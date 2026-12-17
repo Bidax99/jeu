@@ -3,7 +3,7 @@ import type { RoomState } from '@atelier/shared';
 import { CreationPhase } from '../game/CreationPhase';
 import { ParadePhase } from '../game/ParadePhase';
 import { PodiumPhase } from '../game/PodiumPhase';
-import { PowersPlaceholder } from '../game/PowersPlaceholder';
+import { PowersPhase } from '../game/PowersPhase';
 import { ResultsPhase } from '../game/ResultsPhase';
 import { VotePhase } from '../game/VotePhase';
 import { WaitingScreen } from '../game/WaitingScreen';
@@ -18,7 +18,7 @@ export function GamePage({ room }: { room: RoomState }) {
     case 'apparence':
       return game.spectating ? <WaitingScreen game={game} /> : <CreationPhase room={room} game={game} />;
     case 'pouvoirs':
-      return game.spectating ? <WaitingScreen game={game} /> : <PowersPlaceholder game={game} />;
+      return game.spectating ? <WaitingScreen game={game} /> : <PowersPhase room={room} game={game} />;
     case 'defile':
       return <ParadePhase game={game} />;
     case 'vote':

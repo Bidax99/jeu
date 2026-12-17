@@ -1,6 +1,6 @@
 // Tests de la gestion des salles. Lancer avec : npm test
 import { describe, expect, it } from 'vitest';
-import { MAX_PLAYERS } from '@atelier/shared';
+import { DEFAULT_CHARACTER, MAX_PLAYERS } from '@atelier/shared';
 import { RoomManager } from './rooms.js';
 
 /** Crée une salle et renvoie son code (en échouant le test si ça ne marche pas). */
@@ -11,6 +11,16 @@ function setupRoom(manager: RoomManager, hostId = 'hote', nickname = 'Hôte') {
 }
 
 describe('RoomManager', () => {
+  it("montre l'avatar au salon mais le cache pendant une partie", () => {
+    const manager = new RoomManager();
+    const code = setupRoom(manager, 'a');
+    manager.joinRoom('b', 'Bob', code);
+    const room = manager.setAvatar('a', DEFAULT_CHARACTER)!;
+    expect(manager.toPublic(room, 'b').players[0]!.avatar).toEqual(DEFAULT_CHARACTER);
+    room.phase = 'partie';
+    expect(manager.toPublic(room, 'b').players[0]!.avatar).toBeNull();
+  });
+
   it('crée une salle avec un code de 4 lettres sans I ni O', () => {
     const manager = new RoomManager();
     for (let i = 0; i < 200; i++) {

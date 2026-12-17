@@ -4,7 +4,7 @@ Un jeu de soirée entre amis : chacun crée un personnage sur un thème imposé,
 
 Le jeu tourne **sur ton PC**. Tes amis le rejoignent depuis leur navigateur. Pas de compte, pas d’hébergement, rien de payant, et ça marche même sans Internet.
 
-> **État actuel : étape 4 sur 6.** Une partie complète se joue (création chronométrée, défilé anonyme, vote, résultats, podium, export PNG) avec **4 styles** : Cartoon, Animé, Semi-réaliste et Fantasy. La phase Pouvoirs n’a pour l’instant qu’un écran d’attente (elle arrive à l’étape 5).
+> **État actuel : étape 5 sur 6.** Tout le jeu est jouable : création chronométrée, phase Pouvoirs (2 capacités + 2 emotes), défilé de 15 s par perso avec effets spéciaux, vote, résultats, podium, export PNG, 4 styles et emotes en direct (touches 1 à 4).
 
 ---
 

@@ -55,6 +55,8 @@ export interface PublicPlayer {
   isHost: boolean;
   /** false si le joueur a perdu la connexion (il a quelques secondes pour revenir). */
   connected: boolean;
+  /** Son personnage, pour la vignette du salon (null pendant une partie). */
+  avatar: CharacterData | null;
 }
 
 export type RoomPhase = 'lobby' | 'partie';
@@ -156,6 +158,8 @@ export interface ClientToServerEvents {
   'game:vote': (data: unknown, ack: (res: Ack) => void) => void;
   /** L'hôte passe à la suite sans attendre la fin du minuteur (résultats). */
   'game:next': (ack: (res: Ack) => void) => void;
+  /** Le joueur montre son personnage dans le salon (vignette animée). */
+  'player:avatar': (data: unknown) => void;
   /** L'hôte ramène tout le monde au salon pour rejouer. */
   'game:replay': (ack: (res: Ack) => void) => void;
   'player:emote': (data: unknown) => void;

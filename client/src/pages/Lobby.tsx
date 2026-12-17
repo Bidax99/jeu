@@ -1,5 +1,5 @@
 // Salon : liste des joueurs en temps réel et réglages de la partie (modifiables par l'hôte).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -10,7 +10,8 @@ import {
   type StyleId,
 } from '@atelier/shared';
 import { Logo } from '../components/Logo';
-import { playerColor } from '../game/util';
+import { EmoteKeys, PlayerAvatar } from '../game/LiveEmotes';
+import { loadAtelierCharacter, playerColor } from '../game/util';
 import { useGame } from '../net/game-connection';
 
 
@@ -26,6 +27,12 @@ export function Lobby({ room }: { room: RoomState }) {
   const isHost = !!me?.isHost;
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // On montre son personnage de l'atelier aux autres joueurs (vignette animée).
+  useEffect(() => {
+    game.sendAvatar(loadAtelierCharacter());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.code, game.status]);
 
   const connectedCount = room.players.filter((p) => p.connected).length;
   const canStart = connectedCount >= MIN_PLAYERS;
@@ -78,9 +85,13 @@ export function Lobby({ room }: { room: RoomState }) {
           <ul className="players">
             {room.players.map((p) => (
               <li key={p.id} className={p.connected ? 'player' : 'player player--away'}>
-                <span className="player__avatar" style={{ background: playerColor(p.id) }}>
-                  {p.nickname.charAt(0).toUpperCase()}
-                </span>
+                {p.avatar ? (
+                  <PlayerAvatar playerId={p.id} character={p.avatar} className="player__live" />
+                ) : (
+                  <span className="player__avatar" style={{ background: playerColor(p.id) }}>
+                    {p.nickname.charAt(0).toUpperCase()}
+                  </span>
+                )}
                 <span className="player__name">
                   {p.nickname}
                   {p.id === game.myId && <em> (toi)</em>}
@@ -94,6 +105,7 @@ export function Lobby({ room }: { room: RoomState }) {
               </li>
             ))}
           </ul>
+          <EmoteKeys chosen={me?.avatar?.emotes} />
         </section>
 
         {/* ---------- Réglages ---------- */}

@@ -75,6 +75,8 @@ interface GameContextValue {
   nextPhase: () => Promise<Ack>;
   replay: () => Promise<Ack>;
   sendEmote: (emote: EmoteId) => void;
+  /** Montre son personnage dans le salon. */
+  sendAvatar: (c: CharacterData) => void;
   /** S'abonner aux emotes jouées par les joueurs. Renvoie la fonction de désabonnement. */
   onEmote: (fn: (playerId: string, emote: EmoteId) => void) => () => void;
   /** Heure du serveur (corrige le décalage entre les horloges). */
@@ -208,6 +210,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       nextPhase: () => send((s, ack) => s.emit('game:next', ack)),
       replay: () => send((s, ack) => s.emit('game:replay', ack)),
       sendEmote: (emote) => socketRef.current?.emit('player:emote', { emote }),
+      sendAvatar: (c) => socketRef.current?.emit('player:avatar', c),
       onEmote: (fn) => {
         emoteListeners.current.add(fn);
         return () => emoteListeners.current.delete(fn);

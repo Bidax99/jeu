@@ -8,6 +8,7 @@ import {
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
   RoomSettingsSchema,
+  type CharacterData,
   type RoomPhase,
   type RoomSettings,
   type RoomState,
@@ -18,6 +19,8 @@ export interface Player {
   id: string;
   nickname: string;
   connected: boolean;
+  /** Personnage montré dans le salon (vignette qui joue les emotes en direct). */
+  avatar: CharacterData | null;
 }
 
 export interface Room {
@@ -85,7 +88,7 @@ export class RoomManager {
     const room: Room = {
       code: this.generateCode(),
       hostId: playerId,
-      players: [{ id: playerId, nickname, connected: true }],
+      players: [{ id: playerId, nickname, connected: true, avatar: null }],
       // On copie les réglages par défaut pour ne jamais modifier l'original.
       settings: structuredClone(DEFAULT_SETTINGS),
       phase: 'lobby',
@@ -102,7 +105,7 @@ export class RoomManager {
     if (!room) return fail(`Aucune salle avec le code ${code}.`);
     if (room.players.length >= MAX_PLAYERS) return fail(`La salle est pleine (${MAX_PLAYERS} joueurs max).`);
     // Pendant une partie, le nouveau venu regarde, puis joue à partir de la manche suivante.
-    room.players.push({ id: playerId, nickname: this.uniqueNickname(room, nickname), connected: true });
+    room.players.push({ id: playerId, nickname: this.uniqueNickname(room, nickname), connected: true, avatar: null });
     this.roomOfPlayer.set(playerId, room.code);
     return ok(room);
   }
@@ -181,6 +184,15 @@ export class RoomManager {
     return ok(room);
   }
 
+  /** Change l'avatar d'un joueur (déjà validé par Zod). Renvoie la salle à rediffuser. */
+  setAvatar(playerId: string, avatar: CharacterData): Room | null {
+    const room = this.getRoomOfPlayer(playerId);
+    const player = room?.players.find((p) => p.id === playerId);
+    if (!room || !player) return null;
+    player.avatar = avatar;
+    return room;
+  }
+
   /** Version « publique » de la salle pour un joueur (sans aucun secret des autres). */
   toPublic(room: Room, forPlayerId = ''): RoomState {
     return {
@@ -193,6 +205,8 @@ export class RoomManager {
         nickname: p.nickname,
         isHost: p.id === room.hostId,
         connected: p.connected,
+        // Pendant une partie, on n'envoie pas les avatars (ils pourraient trahir l'auteur d'un perso).
+        avatar: room.phase === 'lobby' ? p.avatar : null,
       })),
     };
   }

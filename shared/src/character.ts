@@ -312,6 +312,26 @@ export type CharacterData = z.infer<typeof CharacterDataSchema>;
 export type Garment = CharacterData['outfit']['top'];
 export type ExpressionId = (typeof EXPRESSIONS.ids)[number];
 export type EmoteId = (typeof EMOTES.ids)[number];
+export type ElementId = (typeof ELEMENTS.ids)[number];
+export type EffectShapeId = (typeof EFFECT_SHAPES.ids)[number];
+
+/** Les 2 couleurs proposées par défaut pour chaque élément (modifiables ensuite). */
+export const ELEMENT_COLORS: Record<ElementId, [string, string]> = {
+  feu: ['#ff7a1a', '#ffd23f'],
+  glace: ['#7fd8ff', '#e8fbff'],
+  foudre: ['#ffe14a', '#8ab4ff'],
+  eau: ['#2e8bff', '#8fe3ff'],
+  nature: ['#4cc95a', '#c8f26a'],
+  ombre: ['#6a2bb0', '#1a0b2e'],
+  lumiere: ['#fff2a8', '#ffffff'],
+  arcane: ['#b45cff', '#ff7ad9'],
+};
+
+/** Une capacité toute prête (utilisée quand le joueur en ajoute une). */
+export function defaultCapacite(element: ElementId = 'feu', forme: EffectShapeId = 'projectile'): Capacite {
+  const [couleur1, couleur2] = ELEMENT_COLORS[element];
+  return { nom: '', description: '', element, forme, couleur1, couleur2, intensite: 0.6, taille: 0.5 };
+}
 
 /** Le personnage de départ affiché à l'ouverture de l'éditeur. */
 export const DEFAULT_CHARACTER: CharacterData = {

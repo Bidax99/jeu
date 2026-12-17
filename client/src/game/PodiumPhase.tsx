@@ -5,6 +5,7 @@ import { sounds } from '../audio';
 import { CharacterView } from '../components/CharacterView';
 import { useGame } from '../net/game-connection';
 import { downloadCharacterPng } from './png';
+import { EmoteKeys, PlayerAvatar } from './LiveEmotes';
 import { Scoreboard } from './Scoreboard';
 import { bestEntryOf, playerColor } from './util';
 
@@ -40,7 +41,7 @@ export function PodiumPhase({ game, isHost }: { game: PublicGame; isHost: boolea
           const best = bestEntryOf(game.history, s.playerId);
           return (
             <div key={s.playerId} className={`podium__place podium__place--${i + 1}`} style={{ animationDelay: `${(2 - i) * 350}ms` }}>
-              {best && <CharacterView character={best.character} animated background={false} className="podium__hero" />}
+              {best && <PlayerAvatar playerId={s.playerId} character={best.character} focus="entier" className="podium__hero" />}
               <div className="podium__block">
                 <span className="podium__medal">{PLACES[i]}</span>
                 <strong>{s.nickname}</strong>
@@ -52,6 +53,7 @@ export function PodiumPhase({ game, isHost }: { game: PublicGame; isHost: boolea
       </div>
 
       <div className="podium__actions">
+        <EmoteKeys chosen={myEntries[myEntries.length - 1]?.character.emotes} />
         {myEntries.length > 0 && (
           <div className="podium__downloads">
             <span>Télécharger mon perso en PNG :</span>

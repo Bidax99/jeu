@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import type { Server, Socket } from 'socket.io';
 import {
   AUTH_ERRORS,
+  CharacterDataSchema,
   CreateRoomSchema,
   EmoteRequestSchema,
   HandshakeAuthSchema,
@@ -53,6 +54,8 @@ export function registerSockets(io: GameServer, password: string): void {
   const socketOfPlayer = new Map<string, string>();
   /** Minuteurs de « délai de grâce » des joueurs déconnectés. */
   const graceTimers = new Map<string, NodeJS.Timeout>();
+  /** Dernier changement d'avatar de chaque joueur (anti-spam). */
+  const lastAvatar = new Map<string, number>();
   /** Dernière emote de chaque joueur (anti-spam). */
   const lastEmote = new Map<string, number>();
 
@@ -227,6 +230,17 @@ export function registerSockets(io: GameServer, password: string): void {
         return { ok: true };
       }),
     );
+
+    socket.on('player:avatar', (data) => {
+      const parsed = CharacterDataSchema.safeParse(data);
+      if (!parsed.success) return;
+      // Anti-spam : au plus un changement d'avatar par seconde.
+      const now = Date.now();
+      if (now - (lastAvatar.get(playerId) ?? 0) < 1000) return;
+      lastAvatar.set(playerId, now);
+      const room = rooms.setAvatar(playerId, parsed.data);
+      if (room && room.phase === 'lobby') broadcastRoom(room);
+    });
 
     socket.on('player:emote', (data) => {
       const room = rooms.getRoomOfPlayer(playerId);

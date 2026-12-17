@@ -1,0 +1,121 @@
+{
+ "id": "concentrer",
+ "name": "Concentration",
+ "duration": 3000,
+ "tracks": {
+  "bras-d-haut": [
+   {
+    "t": 0.2,
+    "r": 22,
+    "ease": "douce"
+   },
+   {
+    "t": 0.85,
+    "r": 22
+   }
+  ],
+  "bras-d-bas": [
+   {
+    "t": 0.2,
+    "r": -70
+   },
+   {
+    "t": 0.85,
+    "r": -70
+   }
+  ],
+  "bras-g-haut": [
+   {
+    "t": 0.2,
+    "r": 22,
+    "ease": "douce"
+   },
+   {
+    "t": 0.85,
+    "r": 22
+   }
+  ],
+  "bras-g-bas": [
+   {
+    "t": 0.2,
+    "r": -70
+   },
+   {
+    "t": 0.85,
+    "r": -70
+   }
+  ],
+  "corps": [
+   {
+    "t": 0.2,
+    "y": 6,
+    "ease": "douce"
+   },
+   {
+    "t": 0.45,
+    "y": -4,
+    "ease": "rebond"
+   },
+   {
+    "t": 0.85,
+    "y": -4
+   }
+  ],
+  "jambe-d-haut": [
+   {
+    "t": 0.2,
+    "r": 10
+   },
+   {
+    "t": 0.85,
+    "r": 10
+   }
+  ],
+  "jambe-g-haut": [
+   {
+    "t": 0.2,
+    "r": 10
+   },
+   {
+    "t": 0.85,
+    "r": 10
+   }
+  ],
+  "jambe-d-bas": [
+   {
+    "t": 0.2,
+    "r": -10
+   },
+   {
+    "t": 0.85,
+    "r": -10
+   }
+  ],
+  "jambe-g-bas": [
+   {
+    "t": 0.2,
+    "r": -10
+   },
+   {
+    "t": 0.85,
+    "r": -10
+   }
+  ]
+ },
+ "expressions": [
+  {
+   "t": 0.1,
+   "mouth": "colere",
+   "eyes": "fermes"
+  },
+  {
+   "t": 0.45,
+   "mouth": "colere",
+   "eyes": "ouverts"
+  },
+  {
+   "t": 0.85,
+   "mouth": "sourire"
+  }
+ ]
+}

@@ -1,0 +1,125 @@
+{
+ "id": "reverence",
+ "name": "Révérence",
+ "duration": 2600,
+ "tracks": {
+  "corps": [
+   {
+    "t": 0.3,
+    "y": 8,
+    "ease": "douce"
+   },
+   {
+    "t": 0.75,
+    "y": 8
+   }
+  ],
+  "torse": [
+   {
+    "t": 0.3,
+    "sy": 0.9,
+    "y": 4,
+    "ease": "douce"
+   },
+   {
+    "t": 0.75,
+    "sy": 0.9,
+    "y": 4
+   }
+  ],
+  "tete": [
+   {
+    "t": 0.3,
+    "y": 14,
+    "r": -4,
+    "ease": "douce"
+   },
+   {
+    "t": 0.75,
+    "y": 14,
+    "r": -4
+   }
+  ],
+  "bras-d-haut": [
+   {
+    "t": 0.3,
+    "r": -38,
+    "ease": "douce"
+   },
+   {
+    "t": 0.75,
+    "r": -38
+   }
+  ],
+  "bras-d-bas": [
+   {
+    "t": 0.3,
+    "r": -75
+   },
+   {
+    "t": 0.75,
+    "r": -75
+   }
+  ],
+  "bras-g-haut": [
+   {
+    "t": 0.3,
+    "r": 62,
+    "ease": "rebond"
+   },
+   {
+    "t": 0.75,
+    "r": 62
+   }
+  ],
+  "bras-g-bas": [
+   {
+    "t": 0.3,
+    "r": 28
+   },
+   {
+    "t": 0.75,
+    "r": 28
+   }
+  ],
+  "jambe-d-haut": [
+   {
+    "t": 0.3,
+    "r": 8
+   },
+   {
+    "t": 0.75,
+    "r": 8
+   }
+  ],
+  "jambe-d-bas": [
+   {
+    "t": 0.3,
+    "r": -14
+   },
+   {
+    "t": 0.75,
+    "r": -14
+   }
+  ]
+ },
+ "expressions": [
+  {
+   "t": 0.18,
+   "mouth": "sourire",
+   "eyes": "fermes"
+  },
+  {
+   "t": 0.82,
+   "mouth": "sourire",
+   "eyes": "ouverts"
+  }
+ ],
+ "effects": [
+  {
+   "t": 0.35,
+   "effect": "eclats",
+   "length": 0.4
+  }
+ ]
+}

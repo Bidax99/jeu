@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import type { PublicGame, RoomState } from '@atelier/shared';
 import { sounds } from '../audio';
-import { CharacterView } from '../components/CharacterView';
+import { EmoteKeys, PlayerAvatar } from './LiveEmotes';
 import { useGame } from '../net/game-connection';
 import { Scoreboard } from './Scoreboard';
 import { Stars } from './Stars';
@@ -35,7 +35,7 @@ export function ResultsPhase({ room, game, isHost }: { room: RoomState; game: Pu
           {results.entries.map((e, i) => (
             <li key={e.entryId} className={e.playerId === net.myId ? 'result result--me' : 'result'} style={{ animationDelay: `${i * 140}ms` }}>
               <span className="result__rank">{i + 1}</span>
-              <CharacterView character={e.character} className="result__view" />
+              <PlayerAvatar playerId={e.playerId} character={e.character} focus="entier" background className="result__view" />
               <div className="result__info">
                 <span className="result__name">
                   <span className="player__avatar player__avatar--small" style={{ background: playerColor(e.playerId) }}>
@@ -58,6 +58,7 @@ export function ResultsPhase({ room, game, isHost }: { room: RoomState; game: Pu
         <Scoreboard scores={game.scores} myId={net.myId} title={`Classement après ${game.round} manche${game.round > 1 ? 's' : ''}`} />
       </div>
       <footer className="vote__footer">
+        <EmoteKeys chosen={results.entries.find((e) => e.playerId === net.myId)?.character.emotes} />
         {isHost ? (
           <button className="btn btn--primary btn--big" onClick={() => void net.nextPhase()}>
             {last ? 'Voir le podium →' : 'Manche suivante →'}
