@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import type { CharacterData, FocusArea } from '@atelier/shared';
 
 export interface Ambiance {
@@ -27,8 +28,8 @@ export interface Ambiance {
 /** Une ambiance lumineuse par décor. */
 export const AMBIANCES: Record<CharacterData['scene']['background'], Ambiance> = {
   studio: {
-    top: '#3a3d46', bottom: '#0d0e12', ground: '#1a1b20', key: '#fff4e8', keyIntensity: 3.2,
-    fill: '#b8c8ff', rimA: '#ffe2c4', rimB: '#9fc0ff', rimIntensity: 4, env: 0.22, exposure: 0.9,
+    top: '#5c6069', bottom: '#202227', ground: '#26272c', key: '#fff1e2', keyIntensity: 3.6,
+    fill: '#c4d0ff', rimA: '#ffe2c4', rimB: '#bcd2ff', rimIntensity: 3, env: 0.14, exposure: 0.95,
   },
   prairie: {
     top: '#8fb4d9', bottom: '#d9c9a0', ground: '#4f6a34', key: '#ffe1b0', keyIntensity: 3.6,
@@ -83,10 +84,25 @@ const FinishShader = {
       gl_FragColor = c; }`,
 };
 
+/** Environnements lumineux (photos HDR à 360°, Poly Haven, CC0), chargés une fois. */
+const hdrCache = new Map<string, Promise<THREE.DataTexture>>();
+export function loadHdr(name: string): Promise<THREE.DataTexture> {
+  let p = hdrCache.get(name);
+  if (!p) {
+    p = new HDRLoader().loadAsync(`/hdri/${name}.hdr`).then((t) => {
+      t.mapping = THREE.EquirectangularReflectionMapping;
+      return t;
+    });
+    hdrCache.set(name, p);
+  }
+  return p;
+}
+
 export interface ViewerOptions {
   /** Qualité : « haute » active l'occlusion ambiante et l'anticrénelage multi-échantillons. */
   quality?: 'haute' | 'normale';
-  transparent?: boolean;
+  /** Taille fixe en pixels (rendu hors écran pour les vignettes) au lieu de suivre le conteneur. */
+  fixedSize?: [number, number];
 }
 
 export class Viewer {
@@ -105,7 +121,8 @@ export class Viewer {
   private rimA: THREE.SpotLight;
   private rimB: THREE.SpotLight;
   private envTex: THREE.Texture;
-  private resizeObs: ResizeObserver;
+  private resizeObs: ResizeObserver | null = null;
+  private fixed: [number, number] | null;
   private raf = 0;
   private lastTime = performance.now();
   /** Appelée à chaque image (animation). */
@@ -117,8 +134,8 @@ export class Viewer {
     opts: ViewerOptions = {},
   ) {
     const quality = opts.quality ?? 'haute';
-    const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, alpha: false });
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, alpha: true });
+    r.setPixelRatio(opts.fixedSize ? 1 : Math.min(window.devicePixelRatio, 2));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1;
@@ -147,7 +164,7 @@ export class Viewer {
 
     // Éclairage « trois points » de studio photo.
     this.key = new THREE.DirectionalLight('#fff', 3);
-    this.key.position.set(1.6, 3.2, 2.6);
+    this.key.position.set(2.4, 2.8, 1.9);
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048, 2048);
     this.key.shadow.bias = -0.0002;
@@ -194,13 +211,33 @@ export class Viewer {
     this.finish = new ShaderPass(FinishShader);
     this.composer.addPass(this.finish);
 
-    this.resizeObs = new ResizeObserver(() => this.resize());
-    this.resizeObs.observe(container);
+    this.fixed = opts.fixedSize ?? null;
+    if (!this.fixed) {
+      this.resizeObs = new ResizeObserver(() => this.resize());
+      this.resizeObs.observe(container);
+    }
     this.resize();
+  }
+
+  private envName = '';
+  private envMaps = new Map<string, THREE.Texture>();
+
+  /** Charge l'éclairage HDR du décor (à attendre avant une image fixe). */
+  async loadAmbiance(name: CharacterData['scene']['background']) {
+    if (this.envMaps.has(name)) return;
+    const hdr = await loadHdr(name);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envMaps.set(name, pmrem.fromEquirectangular(hdr).texture);
+    pmrem.dispose();
+    if (this.envName === name) this.scene.environment = this.envMaps.get(name)!;
   }
 
   setAmbiance(name: CharacterData['scene']['background']) {
     const a = AMBIANCES[name] ?? AMBIANCES.studio;
+    this.envName = name;
+    const env = this.envMaps.get(name);
+    if (env) this.scene.environment = env;
+    else void this.loadAmbiance(name).catch(() => undefined);
     const u = (this.sky.material as THREE.ShaderMaterial).uniforms;
     u.top.value.set(a.top);
     u.bottom.value.set(a.bottom);
@@ -252,9 +289,22 @@ export class Viewer {
     this.camera.lookAt(center);
   }
 
+  /** Change la taille fixe (rendu hors écran). */
+  setFixedSize(w: number, h: number) {
+    this.fixed = [w, h];
+    this.resize();
+  }
+
+  /** Affiche ou masque le décor (fond et sol). Sans décor, le fond est transparent. */
+  setBackground(visible: boolean) {
+    this.sky.visible = visible;
+    this.floor.visible = visible;
+    this.finish.uniforms.uVignette.value = visible ? 0.35 : 0;
+  }
+
   resize() {
-    const w = Math.max(1, this.container.clientWidth);
-    const h = Math.max(1, this.container.clientHeight);
+    const w = Math.max(1, this.fixed ? this.fixed[0] : this.container.clientWidth);
+    const h = Math.max(1, this.fixed ? this.fixed[1] : this.container.clientHeight);
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(w, h);
@@ -286,9 +336,10 @@ export class Viewer {
 
   dispose() {
     this.stop();
-    this.resizeObs.disconnect();
+    this.resizeObs?.disconnect();
     this.composer.dispose();
     this.envTex.dispose();
+    for (const t of this.envMaps.values()) t.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

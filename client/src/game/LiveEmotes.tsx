@@ -43,7 +43,7 @@ export const PlayerAvatar = memo(function PlayerAvatar({
 
   return (
     <div className={`live-avatar ${className ?? ''}`}>
-      <CharacterView ref={view} character={character} focus={focus} background={background} animated className="live-avatar__view" />
+      <CharacterView ref={view} character={character} focus={focus} background={background} animated still3d className="live-avatar__view" />
       {bubble && (
         <span className="live-avatar__bubble" key={bubble.key}>
           {EMOTE_ICONS[bubble.emote]}

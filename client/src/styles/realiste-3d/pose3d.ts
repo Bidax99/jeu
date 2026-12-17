@@ -40,7 +40,7 @@ export class Poser {
   private exprIndex: Record<string, number>;
   private faceMeshes: THREE.Mesh[];
 
-  constructor(private ch: Character3D) {
+  constructor(ch: Character3D) {
     this.bones = ch.skeleton.bones;
     this.bones.forEach((b, i) => this.boneOf.set(b.name, i));
     this.parentIndex = this.bones.map((b) => this.bones.indexOf(b.parent as THREE.Bone));

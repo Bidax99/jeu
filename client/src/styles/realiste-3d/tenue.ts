@@ -6,7 +6,7 @@
 // morphologie et le squelette du personnage. Sous un vêtement opaque, la peau
 // est retirée pour qu'elle ne traverse jamais le tissu.
 import * as THREE from 'three';
-import type { CharacterData, Garment } from '@atelier/shared';
+import type { CharacterData } from '@atelier/shared';
 import { clothMaterial, patternTexture, type ClothKind } from './materiaux';
 import { centroid } from './modele';
 import { Collider } from './cheveux';
@@ -95,6 +95,8 @@ function frameOf(ctx: BuildContext): Frame {
 }
 
 /** Garde les triangles d'une pièce dont les 3 sommets passent le test. */
+type Cloth = { color1: string; color2: string; pattern: string };
+
 function select(ctx: BuildContext, piece: string, keep: (v: number) => boolean): Uint32Array {
   const tris = ctx.model.pieces[piece];
   const ro = ctx.model.renderOrig;
@@ -105,17 +107,16 @@ function select(ctx: BuildContext, piece: string, keep: (v: number) => boolean):
   return new Uint32Array(out);
 }
 
-function material(g: Garment, kind: ClothKind, repeat = 110): THREE.MeshPhysicalMaterial {
+function material(g: Cloth, kind: ClothKind, repeat = 8): THREE.MeshPhysicalMaterial {
   const map = patternTexture(g.pattern, g.color1, g.color2);
-  if (map) map.repeat.set(6, 6);
   const m = clothMaterial(kind, g.color1, map, repeat);
   m.side = THREE.DoubleSide;
   return m;
 }
 
 /** Bordure ou détail dans la 2e couleur (ceinture, revers…). */
-function trimMaterial(g: Garment, kind: ClothKind = 'cuir'): THREE.MeshPhysicalMaterial {
-  return clothMaterial(kind, g.color2, null, 30);
+function trimMaterial(g: Cloth, kind: ClothKind = 'cuir'): THREE.MeshPhysicalMaterial {
+  return clothMaterial(kind, g.color2, null, 6);
 }
 
 export function buildOutfit(ctx: BuildContext): void {
@@ -140,10 +141,10 @@ export function buildOutfit(ctx: BuildContext): void {
   const topKind: Record<CharacterData['outfit']['top']['type'], [ClothKind, number, number] | null> = {
     // [matière, longueur des manches (0 = aucune, 1 = poignet), épaisseur]
     aucun: null,
-    tshirt: ['toile', 0.38, 0.004],
+    tshirt: ['coton', 0.38, 0.004],
     chemise: ['toile', 0.97, 0.004],
     pull: ['laine', 0.97, 0.008],
-    debardeur: ['toile', 0, 0.003],
+    debardeur: ['coton', 0, 0.003],
     tunique: ['toile', 0.45, 0.005],
     veste: ['cuir', 0.97, 0.009],
     robe: ['soie', 0.4, 0.004],
@@ -215,7 +216,7 @@ export function buildOutfit(ctx: BuildContext): void {
   const bottomRobe = top.type === 'robe';
   if (!bottomRobe) {
     if (legTo[bottom.type] > 0) {
-      const kind: ClothKind = bottom.type === 'collant' ? 'soie' : bottom.type === 'bouffant' ? 'laine' : 'toile';
+      const kind: ClothKind = bottom.type === 'collant' ? 'soie' : bottom.type === 'bouffant' ? 'laine' : bottom.type === 'pantalon' || bottom.type === 'short' ? 'denim' : 'toile';
       const thick = bottom.type === 'bouffant' ? 0.03 : bottom.type === 'collant' ? 0.0015 : bottom.type === 'cargo' ? 0.009 : 0.006;
       const keep = pantsKeep(legTo[bottom.type]);
       ctx.skinned(select(ctx, 'collant', pantsKeep(legTo[bottom.type] - 0.05)), material(bottom, kind), {
@@ -243,7 +244,7 @@ export function buildOutfit(ctx: BuildContext): void {
     // Ceinture.
     ctx.skinned(
       select(ctx, 'collant', (v) => f.zone(v) !== 'bras-haut' && f.zone(v) !== 'bras-bas' && Math.abs(yOf(v) - (f.y.hip + 0.025)) < 0.018),
-      clothMaterial('cuir', bottom.color2, null, 30),
+      clothMaterial('cuir', bottom.color2, null, 6),
       { offset: 0.012 },
     );
   }
@@ -263,7 +264,7 @@ export function buildOutfit(ctx: BuildContext): void {
   };
   const st = shoeTo[shoes.type];
   if (st !== -1) {
-    const kind: ClothKind = shoes.type === 'baskets' ? 'toile' : shoes.type === 'sabots' ? 'cuir' : 'cuir';
+    const kind: ClothKind = shoes.type === 'baskets' ? 'toile' : 'cuir';
     const keep =
       st === -2
         ? (v: number) => f.zone(v) === 'pieds' && yOf(v) < 0.012 // semelle des sandales
@@ -275,7 +276,7 @@ export function buildOutfit(ctx: BuildContext): void {
       const z = f.zone(v);
       return (z === 'pieds' || z === 'mollets' || z === 'cuisses') && yOf(v) < st + 0.05;
     };
-    const mesh = ctx.skinned(select(ctx, 'collant', keepWide), material(shoes, kind, 20), {
+    const mesh = ctx.skinned(select(ctx, 'collant', keepWide), material(shoes, kind, 6), {
       offset: shoes.type === 'baskets' ? 0.01 : shoes.type === 'sabots' ? 0.014 : 0.006,
       cut: st === -2 ? undefined : { value: yOf, max: st },
     });
@@ -284,7 +285,7 @@ export function buildOutfit(ctx: BuildContext): void {
     // Semelle dans la 2e couleur.
     ctx.skinned(
       select(ctx, 'collant', (v) => f.zone(v) === 'pieds' && yOf(v) < 0.018),
-      clothMaterial(shoes.type === 'baskets' ? 'toile' : 'cuir', shoes.type === 'baskets' ? '#f2f2f2' : shoes.color2, null, 20),
+      clothMaterial(shoes.type === 'baskets' ? 'toile' : 'cuir', shoes.type === 'baskets' ? '#f2f2f2' : shoes.color2, null, 6),
       { offset: shoes.type === 'baskets' ? 0.016 : 0.009 },
     );
   }
@@ -292,7 +293,7 @@ export function buildOutfit(ctx: BuildContext): void {
   // ----- Armure -----
   const armor = c.outfit.armor;
   const metal = (keep: (v: number) => boolean, offset: number, kind: ClothKind = 'metal') =>
-    ctx.skinned(select(ctx, 'collant', keep), material(armor, kind, kind === 'mailles' ? 60 : 4), { offset });
+    ctx.skinned(select(ctx, 'collant', keep), material(armor, kind, kind === 'mailles' ? 10 : 3), { offset });
   switch (armor.type) {
     case 'epaulieres':
       metal((v) => f.zone(v) !== 'cou' && (sleeve(0.28)(v) || (isTorso(v) && Math.abs(ctx.pos[v * 3]) > 0.11 && yOf(v) > f.y.shoulder - 0.02)), 0.022);
@@ -439,7 +440,7 @@ function buildCape(ctx: BuildContext, f: Frame) {
   }
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-  const mat = material(cape, cape.type === 'royale' ? 'soie' : 'laine', 30);
+  const mat = material(cape, 'velours', 2);
   const mesh = new THREE.SkinnedMesh(g, mat);
   mesh.bind(ctx.skeleton, new THREE.Matrix4());
   mesh.castShadow = true;
@@ -452,8 +453,8 @@ function buildCape(ctx: BuildContext, f: Frame) {
     const col = new THREE.Mesh(
       new THREE.TorusGeometry(0.085, cape.type === 'royale' ? 0.03 : 0.022, 16, 40, Math.PI * 1.4),
       cape.type === 'royale'
-        ? clothMaterial('laine', '#f1ece2', null, 20)
-        : clothMaterial('laine', cape.color2, null, 20),
+        ? clothMaterial('laine', '#f1ece2', null, 3)
+        : clothMaterial('laine', cape.color2, null, 3),
     );
     col.rotation.set(Math.PI / 2, 0, Math.PI * 0.8);
     col.position.set(0, neck.y - 0.02, neck.z - 0.005);

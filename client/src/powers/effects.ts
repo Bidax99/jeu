@@ -117,7 +117,7 @@ export class CapaciteEffect {
   }
 
   private get glow() {
-    return this.style === 'semi-realiste' || this.style === 'fantasy';
+    return this.style === 'semi-realiste' || this.style === 'fantasy' || this.style === 'realiste-3d';
   }
 
   /** Échelle de l'effet, selon la taille du perso et le curseur « taille ». */

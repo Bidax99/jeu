@@ -166,6 +166,10 @@ export interface SkinOptions {
   makeup: 'aucun' | 'joues' | 'eyeliner' | 'guerre';
   makeupColor: string;
   brows: string;
+  browTex: THREE.Texture;
+  browBox: { u0: number; u1: number; v0: number; v1: number };
+  eyeL: THREE.Vector3;
+  eyeR: THREE.Vector3;
   masks: THREE.Texture | null;
 }
 
@@ -191,6 +195,10 @@ export function skinMaterial(o: SkinOptions): THREE.MeshPhysicalMaterial {
     uLips: { value: new THREE.Color(o.lips) },
     uMakeup: { value: new THREE.Color(o.makeupColor) },
     uBrow: { value: new THREE.Color(o.brows) },
+    uBrowTex: { value: o.browTex },
+    uBrowBox: { value: new THREE.Vector4(o.browBox.u0, o.browBox.u1, o.browBox.v0, o.browBox.v1) },
+    uEyeL: { value: o.eyeL.clone() },
+    uEyeR: { value: o.eyeR.clone() },
     uMakeupMode: { value: ['aucun', 'joues', 'eyeliner', 'guerre'].indexOf(o.makeup) },
     uFreckles: { value: o.freckles ? 1 : 0 },
     uPoreRepeat: { value: 38 },
@@ -204,8 +212,8 @@ export function skinMaterial(o: SkinOptions): THREE.MeshPhysicalMaterial {
     shader.defines = { ...shader.defines, SKIN_SSS: '' };
     // La « région » du sommet (x : joues/rougeur, y : visage, z : réservé) arrive par la couleur.
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vSkinUv;\nattribute vec4 skinRegion;\nvarying vec4 vRegion;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvSkinUv = uv;\nvRegion = skinRegion;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 vSkinUv;\nattribute vec4 skinRegion;\nvarying vec4 vRegion;\nattribute vec3 restPos;\nvarying vec3 vRest;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvSkinUv = uv;\nvRegion = skinRegion;\nvRest = restPos;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -213,6 +221,11 @@ export function skinMaterial(o: SkinOptions): THREE.MeshPhysicalMaterial {
         varying vec2 vSkinUv;
         varying vec4 vRegion;
         uniform vec3 uBrow;
+        varying vec3 vRest;
+        uniform sampler2D uBrowTex;
+        uniform vec4 uBrowBox;
+        uniform vec3 uEyeL;
+        uniform vec3 uEyeR;
         uniform sampler2D uMasks;
         uniform vec3 uLips;
         uniform vec3 uMakeup;
@@ -226,7 +239,8 @@ export function skinMaterial(o: SkinOptions): THREE.MeshPhysicalMaterial {
         }
         float skinLipsMask = 0.0;
         float skinNailMask = 0.0;
-        float skinLidMask = 0.0;`,
+        float skinLidMask = 0.0;
+        float skinBrowMask = 0.0;`,
       )
       // Pores répétés finement sur toute la peau.
       .replace(
@@ -241,7 +255,7 @@ export function skinMaterial(o: SkinOptions): THREE.MeshPhysicalMaterial {
         '#include <color_fragment>',
         `#include <color_fragment>
         vec3 skinM = texture2D(uMasks, vSkinUv).rgb;
-        skinLipsMask = smoothstep(0.05, 0.6, skinM.r);
+        skinLipsMask = smoothstep(0.0, 0.95, skinM.r);
         skinNailMask = smoothstep(0.1, 0.6, skinM.g);
         skinLidMask = smoothstep(0.1, 0.7, skinM.b);
         float faceArea = vRegion.g;
@@ -259,18 +273,33 @@ export function skinMaterial(o: SkinOptions): THREE.MeshPhysicalMaterial {
         if (uMakeupMode == 1) diffuseColor.rgb = mix(diffuseColor.rgb, uMakeup, vRegion.b * 0.45);
         if (uMakeupMode == 2) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03), skinLidMask * 0.85);
         if (uMakeupMode == 3) diffuseColor.rgb = mix(diffuseColor.rgb, uMakeup, smoothstep(0.45, 0.55, vRegion.b) * 0.9);
-        // Sourcils : un léger dégradé de couleur sous les poils.
-        float browM = smoothstep(0.0, 0.6, vRegion.a) * (0.55 + 0.45 * skinNoise(vSkinUv * 2200.0));
-        diffuseColor.rgb = mix(diffuseColor.rgb, uBrow * 0.8, browM * 0.75);
+        // Sourcils : poils dessinés (texture), posés sur la peau à partir de la position au repos.
+        {
+          float side = vRest.x >= (uEyeL.x + uEyeR.x) * 0.5 ? 1.0 : -1.0;
+          vec3 eye = side > 0.0 ? uEyeL : uEyeR;
+          vec2 bu = vec2((vRest.x - eye.x) * side, vRest.y - eye.y);
+          vec2 buv = vec2((bu.x - uBrowBox.x) / (uBrowBox.y - uBrowBox.x), (bu.y - uBrowBox.z) / (uBrowBox.w - uBrowBox.z));
+          if (buv.x > 0.0 && buv.x < 1.0 && buv.y > 0.0 && buv.y < 1.0 && vRest.z > eye.z - 0.02) {
+            vec4 bt = texture2D(uBrowTex, buv);
+            // Léger voile de couleur sous les poils, puis les poils eux-mêmes.
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(1.0), uBrow * 2.2, 0.35), smoothstep(0.0, 0.5, vRegion.a) * 0.5 * smoothstep(0.0, 0.2, min(buv.x, 1.0 - buv.x)) * smoothstep(0.0, 0.25, min(buv.y, 1.0 - buv.y)));
+            diffuseColor.rgb = mix(diffuseColor.rgb, bt.rgb, bt.a);
+            skinBrowMask = bt.a;
+          }
+        }
         // Lèvres et ongles.
-        diffuseColor.rgb = mix(diffuseColor.rgb, uLips * mix(0.85, 1.0, blotch), skinLipsMask * 0.85);
+        // Lèvres : teinte mêlée à la peau, bord fondu, fines ridules verticales.
+        float lipLines = 0.92 + 0.08 * skinNoise(vec2(vSkinUv.x * 2600.0, vSkinUv.y * 90.0));
+        vec3 lipTone = mix(diffuseColor.rgb, uLips, 0.75) * lipLines * mix(0.9, 1.0, blotch);
+        diffuseColor.rgb = mix(diffuseColor.rgb, lipTone, skinLipsMask * 0.8);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.95, 0.95) + 0.08, skinNailMask * 0.7);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.32, skinLipsMask);
+        roughnessFactor = mix(roughnessFactor, 0.42, skinLipsMask);
         roughnessFactor = mix(roughnessFactor, 0.22, skinNailMask);
+        roughnessFactor = mix(roughnessFactor, 0.75, skinBrowMask);
         roughnessFactor = mix(roughnessFactor * mix(0.9, 1.1, skinNoise(vSkinUv * 160.0)), roughnessFactor * 0.82, vRegion.g * 0.5);`,
       )
       .replace(
@@ -279,7 +308,7 @@ export function skinMaterial(o: SkinOptions): THREE.MeshPhysicalMaterial {
         'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
         `#ifdef SKIN_SSS
           // Diffusion sous la surface : éclairage « enveloppant », plus large pour le rouge.
-          vec3 sssWrap = vec3(0.62, 0.26, 0.16);
+          vec3 sssWrap = vec3(0.42, 0.16, 0.09);
           float sssNL = dot(geometryNormal, directLight.direction);
           vec3 sssIrr = clamp((vec3(sssNL) + sssWrap) / (1.0 + sssWrap), 0.0, 1.0);
           sssIrr *= mix(vec3(1.0), vec3(1.0, 0.92, 0.9), 1.0 - saturate(sssNL));
@@ -309,9 +338,9 @@ export function eyeTexture(irisColor: string): THREE.Texture {
   const cx = S / 2;
   // Blanc de l'œil, un peu rosé vers les bords.
   const sclera = g.createRadialGradient(cx, cx, S * 0.1, cx, cx, S * 0.5);
-  sclera.addColorStop(0, '#f4efe9');
-  sclera.addColorStop(0.7, '#ece0d8');
-  sclera.addColorStop(1, '#d9b3a8');
+  sclera.addColorStop(0, '#e9e2da');
+  sclera.addColorStop(0.55, '#ddd1c7');
+  sclera.addColorStop(1, '#c9a397');
   g.fillStyle = sclera;
   g.fillRect(0, 0, S, S);
   const r = rng(9);
@@ -333,13 +362,17 @@ export function eyeTexture(irisColor: string): THREE.Texture {
   // Iris.
   const R = S * 0.2;
   const col = new THREE.Color(irisColor);
+  // Un peu désaturé : les iris réels sont moins vifs qu'un aplat de couleur.
+  const gray = (col.r + col.g + col.b) / 3;
+  col.lerp(new THREE.Color(gray, gray, gray), 0.25);
   const css = (k: number, a = 1) =>
     `rgba(${Math.round(Math.min(1, col.r * k) * 255)},${Math.round(Math.min(1, col.g * k) * 255)},${Math.round(Math.min(1, col.b * k) * 255)},${a})`;
   const iris = g.createRadialGradient(cx, cx, R * 0.2, cx, cx, R);
-  iris.addColorStop(0, css(0.55));
-  iris.addColorStop(0.35, css(1.25));
-  iris.addColorStop(0.8, css(0.95));
-  iris.addColorStop(1, css(0.35));
+  iris.addColorStop(0, css(0.5));
+  iris.addColorStop(0.3, css(0.75));
+  iris.addColorStop(0.42, css(1.15));
+  iris.addColorStop(0.8, css(0.8));
+  iris.addColorStop(1, css(0.3));
   g.fillStyle = iris;
   g.beginPath();
   g.arc(cx, cx, R, 0, Math.PI * 2);
@@ -355,6 +388,15 @@ export function eyeTexture(irisColor: string): THREE.Texture {
     g.moveTo(cx + Math.cos(a) * r0, cx + Math.sin(a) * r0);
     g.lineTo(cx + Math.cos(a + (r() - 0.5) * 0.08) * r1, cx + Math.sin(a + (r() - 0.5) * 0.08) * r1);
     g.stroke();
+  }
+  // Collerette : anneau irrégulier plus chaud autour de la pupille.
+  for (let i = 0; i < 160; i++) {
+    const a = (i / 160) * Math.PI * 2;
+    const rr = R * (0.45 + (r() - 0.5) * 0.14);
+    g.fillStyle = `rgba(140,110,70,${0.04 + r() * 0.06})`;
+    g.beginPath();
+    g.arc(cx + Math.cos(a) * rr, cx + Math.sin(a) * rr, R * 0.05, 0, Math.PI * 2);
+    g.fill();
   }
   // Anneau sombre au bord de l'iris (limbe).
   g.strokeStyle = 'rgba(10,8,6,0.55)';
@@ -392,7 +434,109 @@ export function eyeMaterial(irisColor: string): THREE.MeshPhysicalMaterial {
 // Tissus, cuir, métal
 // ---------------------------------------------------------------------------
 
-export type ClothKind = 'toile' | 'laine' | 'soie' | 'cuir' | 'metal' | 'mailles';
+export type ClothKind = 'toile' | 'coton' | 'denim' | 'laine' | 'soie' | 'velours' | 'cuir' | 'metal' | 'mailles';
+
+/** Matières photographiées (Poly Haven, CC0), rangées dans client/public/textures. */
+const PHOTO: Partial<Record<ClothKind, string>> = {
+  toile: 'toile',
+  coton: 'coton',
+  denim: 'denim',
+  laine: 'laine',
+  soie: 'soie',
+  velours: 'velours',
+  cuir: 'cuir',
+  metal: 'metal',
+};
+
+const photoCache = new Map<string, Promise<[THREE.Texture, THREE.Texture]>>();
+function loadPhoto(name: string): Promise<[THREE.Texture, THREE.Texture]> {
+  let p = photoCache.get(name);
+  if (!p) {
+    const loader = new THREE.TextureLoader();
+    p = Promise.all([
+      loader.loadAsync(`/textures/${name}-mat.jpg`),
+      loader.loadAsync(`/textures/${name}-nor.jpg`),
+    ]).then(([mat, nor]) => {
+      for (const t of [mat, nor]) {
+        t.colorSpace = THREE.NoColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 8;
+      }
+      return [mat, nor] as [THREE.Texture, THREE.Texture];
+    });
+    photoCache.set(name, p);
+  }
+  return p;
+}
+
+/** Charge toutes les matières photo (à attendre avant de fabriquer un personnage). */
+export function preloadMaterials(): Promise<unknown> {
+  return Promise.all(Object.values(PHOTO).map((n) => loadPhoto(n!).then((t) => loadedPhotos.set(n!, t))));
+}
+
+const loadedPhotos = new Map<string, [THREE.Texture, THREE.Texture]>();
+
+/** Réglages physiques de chaque matière. */
+const KIND: Record<ClothKind, Partial<THREE.MeshPhysicalMaterialParameters>> = {
+  toile: { roughness: 1, sheen: 0.5, sheenRoughness: 0.7 },
+  coton: { roughness: 1, sheen: 0.6, sheenRoughness: 0.6 },
+  denim: { roughness: 1, sheen: 0.3, sheenRoughness: 0.7 },
+  laine: { roughness: 1, sheen: 1, sheenRoughness: 0.8 },
+  soie: { roughness: 0.8, sheen: 1, sheenRoughness: 0.3 },
+  velours: { roughness: 1, sheen: 1, sheenRoughness: 0.4 },
+  cuir: { roughness: 0.9, clearcoat: 0.25, clearcoatRoughness: 0.5 },
+  metal: { metalness: 1, roughness: 1 },
+  mailles: { metalness: 1, roughness: 0.45 },
+};
+
+export function clothMaterial(kind: ClothKind, color: string, pattern: THREE.Texture | null = null, repeat = 8) {
+  const col = new THREE.Color(color);
+  const m = new THREE.MeshPhysicalMaterial({ color: col, ...KIND[kind] });
+  if (m.sheen > 0) m.sheenColor = col.clone().lerp(new THREE.Color('#ffffff'), 0.35);
+  const photo = PHOTO[kind];
+  const uniforms = { uPattern: { value: pattern }, uPatternOn: { value: pattern ? 1 : 0 } };
+  if (photo) {
+    const tex = loadedPhotos.get(photo);
+    const apply = ([mat, nor]: [THREE.Texture, THREE.Texture]) => {
+      // Copies légères (même image) pour régler la répétition propre à ce vêtement.
+      const a = mat.clone();
+      const b = nor.clone();
+      a.repeat.set(repeat, repeat);
+      b.repeat.set(repeat, repeat);
+      m.map = a; // R = motif, B = occlusion (lus dans le shader ci-dessous)
+      m.roughnessMap = a; // V = rugosité
+      m.normalMap = b;
+      m.normalScale.set(1, 1);
+      m.needsUpdate = true;
+    };
+    if (tex) apply(tex);
+    else void loadPhoto(photo).then((t) => (loadedPhotos.set(photo, t), apply(t)));
+  } else if (kind === 'mailles') {
+    m.normalMap = weaveNormalMap().clone();
+    m.normalMap.repeat.set(repeat * 6, repeat * 6);
+    m.normalScale.set(1.6, 1.6);
+  }
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uPattern;\nuniform float uPatternOn;')
+      .replace(
+        '#include <map_fragment>',
+        `#ifdef USE_MAP
+          vec4 matTex = texture2D( map, vMapUv );
+          // Motif en niveaux de gris (la couleur vient du joueur) et occlusion ambiante.
+          diffuseColor.rgb *= vec3( matTex.r / 0.78 ) * mix( 1.0, matTex.b, 0.7 );
+        if ( uPatternOn > 0.5 ) diffuseColor.rgb *= texture2D( uPattern, vMapUv * 0.8 ).rgb;
+        #endif`,
+      );
+  };
+  m.customProgramCacheKey = () => 'tissu-' + kind + (pattern ? '-motif' : '');
+  if (pattern) {
+    // Le motif est déjà dans les 2 couleurs : la couleur de base devient blanche.
+    m.color.set('#ffffff');
+  }
+  return m;
+}
 
 export function patternTexture(pattern: string, c1: string, c2: string): THREE.Texture | null {
   if (pattern === 'uni') return null;
@@ -434,81 +578,3 @@ export function patternTexture(pattern: string, c1: string, c2: string): THREE.T
   return t;
 }
 
-export function clothMaterial(kind: ClothKind, color: string, map: THREE.Texture | null = null, repeat = 8) {
-  const col = new THREE.Color(color);
-  let m: THREE.MeshPhysicalMaterial;
-  switch (kind) {
-    case 'cuir':
-      m = new THREE.MeshPhysicalMaterial({
-        color: col,
-        roughness: 0.55,
-        clearcoat: 0.35,
-        clearcoatRoughness: 0.45,
-        normalMap: leatherNormalMap(),
-        normalScale: new THREE.Vector2(0.5, 0.5),
-      });
-      break;
-    case 'metal':
-      m = new THREE.MeshPhysicalMaterial({
-        color: col,
-        metalness: 1,
-        roughness: 0.28,
-        normalMap: brushedNormalMap(),
-        normalScale: new THREE.Vector2(0.15, 0.15),
-        clearcoat: 0.2,
-      });
-      break;
-    case 'mailles':
-      m = new THREE.MeshPhysicalMaterial({
-        color: col,
-        metalness: 1,
-        roughness: 0.4,
-        normalMap: weaveNormalMap(),
-        normalScale: new THREE.Vector2(1.6, 1.6),
-      });
-      break;
-    case 'soie':
-      m = new THREE.MeshPhysicalMaterial({
-        color: col,
-        roughness: 0.35,
-        sheen: 1,
-        sheenRoughness: 0.3,
-        sheenColor: col.clone().lerp(new THREE.Color('#ffffff'), 0.4),
-        normalMap: weaveNormalMap(),
-        normalScale: new THREE.Vector2(0.15, 0.15),
-      });
-      break;
-    case 'laine':
-      m = new THREE.MeshPhysicalMaterial({
-        color: col,
-        roughness: 0.95,
-        sheen: 1,
-        sheenRoughness: 0.8,
-        sheenColor: col.clone().lerp(new THREE.Color('#ffffff'), 0.25),
-        normalMap: weaveNormalMap(),
-        normalScale: new THREE.Vector2(0.5, 0.5),
-      });
-      break;
-    default:
-      m = new THREE.MeshPhysicalMaterial({
-        color: col,
-        roughness: 0.85,
-        sheen: 0.6,
-        sheenRoughness: 0.7,
-        sheenColor: col.clone().lerp(new THREE.Color('#ffffff'), 0.3),
-        normalMap: weaveNormalMap(),
-        normalScale: new THREE.Vector2(0.18, 0.18),
-      });
-  }
-  if (map) {
-    m.map = map;
-    m.color.set('#ffffff');
-  }
-  if (m.normalMap) {
-    // Copie légère (même image) pour régler la répétition propre à ce vêtement.
-    m.normalMap = m.normalMap.clone();
-    m.normalMap.repeat.set(repeat, repeat);
-  }
-  m.userData.repeat = repeat;
-  return m;
-}

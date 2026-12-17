@@ -10,8 +10,9 @@ import {
   toRender,
   type HumanModel,
 } from './modele';
-import { eyeMaterial, skinMaterial } from './materiaux';
+import { eyeMaterial, preloadMaterials, skinMaterial } from './materiaux';
 import { browCurve, browWidth, buildHair } from './cheveux';
+import { BROW_BOX, browTexture, buildLashes, corneaMesh, shadeEyeball } from './visage';
 import { buildOutfit } from './tenue';
 
 export interface Character3D {
@@ -54,10 +55,12 @@ export interface BuildContext {
   /** Accroche un objet (en coordonnées du corps au repos) à un os. */
   attach(obj: THREE.Object3D, bone: string): void;
   root(): THREE.Group;
+  /** Déclare un maillage qui porte les expressions (morph targets). */
+  addFaceMesh(mesh: THREE.Mesh): void;
 }
 
 export async function buildCharacter(c: CharacterData): Promise<Character3D> {
-  const [model, masks] = await Promise.all([loadHumanModel(), skinMasks()]);
+  const [model, masks] = await Promise.all([loadHumanModel(), skinMasks(), preloadMaterials()]);
   const m = model.manifest;
   const pos = morphPositions(model, c);
   // Sol à y = 0.
@@ -183,10 +186,16 @@ export async function buildCharacter(c: CharacterData): Promise<Character3D> {
     makeup: c.face.marks.makeup,
     makeupColor: c.face.marks.color,
     brows: c.face.brows.color,
+    browTex: browTexture(c),
+    browBox: BROW_BOX,
+    eyeL,
+    eyeR,
     masks,
   });
   const body = skinned(model.pieces['corps'], skin, { morphs: true });
   body.name = 'corps';
+  // Position au repos de chaque sommet : sert à poser les sourcils dessinés sur la peau.
+  body.geometry.setAttribute('restPos', new THREE.BufferAttribute(renderPos, 3));
   body.geometry.setAttribute('skinRegion', new THREE.BufferAttribute(toRender(model, colors, 4), 4));
 
   // Dents, langue, cils.
@@ -198,15 +207,6 @@ export async function buildCharacter(c: CharacterData): Promise<Character3D> {
   skinned(model.pieces['langue'], new THREE.MeshPhysicalMaterial({ color: '#a8545a', roughness: 0.4 }), {
     morphs: true,
   });
-  if (c.face.eyes.lashes !== 'aucuns') {
-    const lashes = skinned(
-      model.pieces['cils'],
-      new THREE.MeshStandardMaterial({ color: '#0b0806', roughness: 0.6, side: THREE.DoubleSide }),
-      { morphs: true, offset: 0.0004 },
-    );
-    if (c.face.eyes.lashes === 'longs') lashes.scale.setScalar(1);
-    lashes.castShadow = false;
-  }
 
   // --- Yeux ---
   const eyeRadius = 0.0122;
@@ -223,7 +223,10 @@ export async function buildCharacter(c: CharacterData): Promise<Character3D> {
       // L'arrière de l'œil reste blanc.
       if (p.getZ(i) < 0) uv.setXY(i, 0.02, 0.5);
     }
-    const eye = new THREE.Mesh(geo, eyeMaterial(c.face.eyes.iris));
+    const eyeMat = eyeMaterial(c.face.eyes.iris);
+    shadeEyeball(eyeMat, eyeRadius);
+    const eye = new THREE.Mesh(geo, eyeMat);
+    eye.add(corneaMesh(eyeRadius));
     eye.name = name;
     eye.position.copy(center).add(new THREE.Vector3(0, 0, -0.0015));
     eye.castShadow = false;
@@ -232,7 +235,23 @@ export async function buildCharacter(c: CharacterData): Promise<Character3D> {
     attach(eye, 'head');
   }
 
-  const ctx: BuildContext = { model, c, pos, normals, skeleton, bones, boneIndex, skinned, attach, root: () => root };
+  const ctx: BuildContext = {
+    model,
+    c,
+    pos,
+    normals,
+    skeleton,
+    bones,
+    boneIndex,
+    skinned,
+    attach,
+    root: () => root,
+    addFaceMesh: (mesh) => faceMeshes.push(mesh),
+  };
+  buildLashes(ctx, [
+    { center: eyeL, radius: eyeRadius, side: 1 },
+    { center: eyeR, radius: eyeRadius, side: -1 },
+  ]);
   buildHair(ctx);
   buildOutfit(ctx);
 
@@ -266,11 +285,18 @@ function addCut(material: THREE.Material, max: number, fuzz: number) {
     shader.uniforms.uCutMax = { value: max };
     shader.uniforms.uCutFuzz = { value: fuzz };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float cutValue;\nvarying float vCut;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCut = cutValue;');
+      .replace('#include <common>', '#include <common>\nattribute float cutValue;\nvarying float vCut;\nvarying vec3 vCutP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCut = cutValue;\nvCutP = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vCut;\nuniform float uCutMax;\nuniform float uCutFuzz;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vCut > uCutMax - uCutFuzz * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard;');
+      .replace('#include <common>', '#include <common>\nvarying float vCut;\nvarying vec3 vCutP;\nuniform float uCutMax;\nuniform float uCutFuzz;')
+      .replace(
+        '#include <clipping_planes_fragment>',
+        // Bord irrégulier en fines stries (comme des cheveux qui dépassent) plutôt qu'en points.
+        `#include <clipping_planes_fragment>
+        vec2 cutCell = floor(vec2(vCutP.x + vCutP.z, vCutP.y * 0.1) * 6500.0);
+        float cutN = fract(sin(dot(cutCell, vec2(12.9898, 78.233))) * 43758.5453);
+        if (vCut > uCutMax - uCutFuzz * cutN * cutN) discard;`,
+      );
   };
 }
 

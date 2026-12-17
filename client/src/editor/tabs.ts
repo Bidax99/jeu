@@ -165,6 +165,7 @@ export const TABS: Tab[] = [
           { kind: 'slider', path: 'body.height', label: 'Taille', left: 'petit', right: 'grand' },
           { kind: 'slider', path: 'body.build', label: 'Carrure', left: 'fine', right: 'costaude' },
           { kind: 'slider', path: 'body.shape', label: 'Morphologie', left: 'mince', right: 'ronde' },
+          { kind: 'slider', path: 'body.gender', label: 'Silhouette (3D)', left: 'féminine', right: 'masculine' },
         ],
       },
       {

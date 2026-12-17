@@ -34,7 +34,7 @@ function strandTexture(): THREE.Texture {
       const t = (r() + r() + r()) / 3;
       const x0 = v * col + 4 + t * (col - 8);
       const len = H * (0.72 + r() * 0.28);
-      const shade = 150 + r() * 105;
+      const shade = 185 + r() * 70;
       const a = 0.55 + r() * 0.45;
       g.lineWidth = 0.9 + r() * 1.6;
       const wav = (r() - 0.5) * 6;
@@ -384,7 +384,7 @@ function grow(
     const base = out.positions.length / 3;
     const variant = Math.floor(r() * 4);
     const w = groom.width * (0.7 + r() * 0.6);
-    const tint = 0.85 + r() * 0.3;
+    const tint = 0.94 + r() * 0.12;
     const twist = groom.flat === false ? r() * Math.PI : 0;
     for (let k = 0; k <= K; k++) {
       const p = pts[k];
@@ -701,103 +701,6 @@ export function buildHair(ctx: BuildContext): void {
   }
   for (const extra of extraVolumes(style, head)) grow(hair, extra.roots, extra.groom, head, collider, c1, c2, 303);
   strandsMesh(ctx, hair, head, hairMaterial());
-
-  // --- Sourcils ---
-  const brows = newStrands();
-  const browCol = new THREE.Color(c.face.brows.color);
-  for (const sx of [-1, 1]) {
-    const eye = sx > 0 ? head.eyeL : head.eyeR;
-    const shape = c.face.brows.shape;
-    const width = browWidth(c);
-    // Courbe du sourcil : de l'intérieur (près du nez) vers l'extérieur.
-    const curve = (t: number) => browCurve(eye, sx, shape, t);
-    const inBrow = (p: THREE.Vector3, n: THREE.Vector3) => {
-      if (n.z < 0.2 || p.z < eye.z - 0.03) return 0;
-      if (Math.sign(p.x - head.center.x) !== sx) return 0;
-      let best = 1;
-      for (let i = 0; i <= 20; i++) {
-        const q = curve(i / 20);
-        const taper = 1 - 0.6 * (i / 20);
-        best = Math.min(best, Math.hypot(p.x - q.x, p.y - q.y) / (width * taper));
-      }
-      return best < 1 ? 1 : 0;
-    };
-    const roots = sampleSurface(ctx, inBrow, 40 + Math.round(c.face.brows.thickness * 50), 11 + sx);
-    grow(
-      brows,
-      roots,
-      {
-        count: 0,
-        length: (_r, r) => 0.007 + r() * 0.004 + (shape === 'broussailleux' ? 0.005 : 0),
-        dir: (root, r) => {
-          const t = Math.abs(root.p.x - (eye.x - sx * 0.014)) / 0.04;
-          // Les poils pointent vers le haut à l'intérieur, vers l'extérieur ensuite.
-          return new THREE.Vector3(sx * (0.3 + t), 0.9 - t * 0.7, 0.15).add(new THREE.Vector3((r() - 0.5) * 0.3, 0, 0));
-        },
-        gravity: 0,
-        width: 0.0007,
-        lift: 0.0007,
-        segments: 3,
-        flat: true,
-      },
-      head,
-      collider,
-      browCol,
-      browCol,
-      21 + sx,
-    );
-  }
-  const browMat = hairMaterial();
-  browMat.anisotropy = 0.3;
-  strandsMesh(ctx, brows, head, browMat);
-
-  // --- Cils ---
-  if (c.face.eyes.lashes !== 'aucuns') {
-    const lashes = newStrands();
-    const long = c.face.eyes.lashes === 'longs';
-    const black = new THREE.Color('#1a120c');
-    for (const sx of [-1, 1]) {
-      const eye = sx > 0 ? head.eyeL : head.eyeR;
-      const roots: Root[] = [];
-      const n = long ? 40 : 28;
-      for (let i = 0; i < n; i++) {
-        const t = i / (n - 1);
-        // Arc de la paupière supérieure, du coin intérieur au coin extérieur.
-        const a = Math.PI * (0.95 - t * 0.9);
-        const p = new THREE.Vector3(
-          eye.x + sx * Math.cos(a) * -0.0135 * -1,
-          eye.y + Math.sin(a) * 0.0058 + 0.0005,
-          eye.z + 0.0112 - Math.abs(Math.cos(a)) * 0.004,
-        );
-        p.x = eye.x - sx * Math.cos(a) * 0.0135;
-        roots.push({ p, n: new THREE.Vector3(0, 0.3, 1).normalize() });
-      }
-      grow(
-        lashes,
-        roots,
-        {
-          count: 0,
-          length: (root) => (long ? 0.011 : 0.0075) * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, Math.abs(root.p.x - eye.x + sx * 0.0135) / 0.027))),
-          dir: (root) => new THREE.Vector3(sx * (root.p.x - eye.x) * 20 * sx * 0, 0.25, 1).add(new THREE.Vector3((root.p.x - eye.x) * 25, 0, 0)),
-          gravity: -0.35,
-          width: 0.0008,
-          lift: 0,
-          segments: 4,
-          flat: false,
-        },
-        head,
-        null,
-        black,
-        black,
-        31 + sx,
-      );
-    }
-    const lm = hairMaterial();
-    lm.anisotropy = 0;
-    lm.alphaTest = 0.2;
-    const mesh = strandsMesh(ctx, lashes, head, lm);
-    if (mesh) mesh.castShadow = false;
-  }
 
   // --- Barbe et moustache ---
   const facial = newStrands();

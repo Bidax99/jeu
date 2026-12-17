@@ -60,6 +60,13 @@ export const PowerStage = forwardRef<PowerStageHandle, Props>(function PowerStag
   useEffect(() => () => effect.current?.stop(), []);
 
   const anchors = (): Anchors | null => {
+    const el0 = box.current;
+    // Style 3D : la scène donne directement la position des os à l'écran.
+    const a3 = view.current?.anchors3d?.();
+    if (a3 && el0) {
+      const r = el0.getBoundingClientRect();
+      return { ...a3, w: r.width, h: r.height };
+    }
     const svg = view.current?.svgElement();
     const el = box.current;
     if (!svg || !el) return null;

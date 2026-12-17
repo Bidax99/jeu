@@ -125,6 +125,20 @@ export function faceWeights(c: CharacterData): Record<string, number> {
   const w: Record<string, number> = {};
   const add = (k: string, v: number) => (w[k] = (w[k] ?? 0) + v);
   const f = c.face;
+  // Base « héros de jeu » : un visage un peu idéalisé (traits fins, grands yeux, nez droit)
+  // avant les choix du joueur, plus marqué pour une silhouette féminine.
+  const fem = 1 - genderOf(c);
+  add('tete-etroite', 0.2);
+  add('machoire-fine', 0.15 + 0.35 * fem);
+  add('menton-pointu', 0.1 + 0.25 * fem);
+  add('pommettes', 0.3);
+  add('yeux-grands', 0.45 + 0.25 * fem);
+  add('yeux-releves', 0.15);
+  add('nez-fin', 0.4);
+  add('nez-petit', 0.1 + 0.3 * fem);
+  add('bouche-petite', 0.4);
+  add('levres-fines', 0.3);
+  add('arc-cupidon', 0.35);
   switch (f.shape) {
     case 'ovale':
       add('tete-ovale', 0.6);

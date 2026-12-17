@@ -13,7 +13,7 @@ export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const NICKNAME_MAX = 20;
 
 /** Les styles graphiques prévus. Chaque style aura son « pack » dans client/src/styles/. */
-export const STYLE_IDS = ['cartoon', 'anime', 'semi-realiste', 'fantasy'] as const;
+export const STYLE_IDS = ['cartoon', 'anime', 'semi-realiste', 'fantasy', 'realiste-3d'] as const;
 export type StyleId = (typeof STYLE_IDS)[number];
 export const StyleIdSchema = z.enum(STYLE_IDS);
 
@@ -22,6 +22,7 @@ export const STYLE_NAMES: Record<StyleId, string> = {
   cartoon: 'Cartoon',
   anime: 'Animé',
   'semi-realiste': 'Semi-réaliste',
+  'realiste-3d': 'Réaliste 3D',
   fantasy: 'Fantasy',
 };
 

@@ -71,7 +71,7 @@ export function Editor({ initial, onChange, allowedStyles = STYLE_IDS, header }:
           />
         );
       case 'slider':
-        return <SliderControl key={ctrl.path} label={ctrl.label} value={value as number} left={ctrl.left} right={ctrl.right} onChange={(v) => update(ctrl.path, v, true)} />;
+        return <SliderControl key={ctrl.path} label={ctrl.label} value={(value as number | undefined) ?? 0.5} left={ctrl.left} right={ctrl.right} onChange={(v) => update(ctrl.path, v, true)} />;
       case 'color':
         return (
           <ColorControl

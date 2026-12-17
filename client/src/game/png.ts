@@ -2,13 +2,21 @@
 // Tout se passe dans le navigateur, sans serveur ni service extérieur.
 import type { CharacterData } from '@atelier/shared';
 import { getStylePack } from '../styles';
+import { is3D, webglAvailable } from '../styles/realiste-3d';
 
 export async function downloadCharacterPng(character: CharacterData, fileName: string, width = 800) {
-  const svg = getStylePack(character.style).render(character, { idPrefix: 'png', background: true });
+  const pack = getStylePack(character.style);
   // Taille réelle en pixels (le SVG fait 400 × 560 unités).
   const height = Math.round((width * 560) / 400);
-  const sized = svg.replace('<svg', `<svg width="${width}" height="${height}"`);
-  const url = URL.createObjectURL(new Blob([sized], { type: 'image/svg+xml' }));
+  let url: string;
+  if (is3D(pack) && webglAvailable()) {
+    // Style 3D : le moteur 3D fabrique directement l'image.
+    url = await pack.snapshot(character, { background: true, width, height });
+  } else {
+    const svg = pack.render(character, { idPrefix: 'png', background: true });
+    const sized = svg.replace('<svg', `<svg width="${width}" height="${height}"`);
+    url = URL.createObjectURL(new Blob([sized], { type: 'image/svg+xml' }));
+  }
   try {
     const img = new Image();
     img.decoding = 'async';
@@ -37,6 +45,6 @@ export async function downloadCharacterPng(character: CharacterData, fileName: s
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
   } finally {
-    URL.revokeObjectURL(url);
+    if (url.startsWith('blob:')) URL.revokeObjectURL(url);
   }
 }
