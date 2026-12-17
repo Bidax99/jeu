@@ -4,7 +4,7 @@ Un jeu de soirée entre amis : chacun crée un personnage sur un thème imposé,
 
 Le jeu tourne **sur ton PC**. Tes amis le rejoignent depuis leur navigateur. Pas de compte, pas d’hébergement, rien de payant, et ça marche même sans Internet.
 
-> **État actuel : étape 1 sur 6.** On peut entrer avec le mot de passe, créer une salle, la rejoindre avec son code et régler la partie. L’éditeur de personnage arrive à l’étape 2 et la vraie partie à l’étape 3.
+> **État actuel : étape 2 sur 6.** On peut entrer avec le mot de passe, créer une salle, la rejoindre avec son code et régler la partie. L’**atelier solo** permet de créer son personnage en style Cartoon (bouton « S’entraîner dans l’atelier » sur l’accueil). La vraie partie arrive à l’étape 3.
 
 ---
 
@@ -17,8 +17,8 @@ Le jeu tourne **sur ton PC**. Tes amis le rejoignent depuis leur navigateur. Pas
 
 ### b) Ouvrir un terminal dans le dossier du jeu
 
-1. Ouvre le dossier `atelier-des-heros` dans l’Explorateur Windows.
-2. Clique dans la barre d’adresse en haut, tape `powershell` puis appuie sur **Entrée**. Une fenêtre bleue (ou noire) s’ouvre : c’est le terminal, déjà placé dans le bon dossier.
+1. Ouvre le dossier du jeu dans l’Explorateur Windows. Attention : quand on extrait un zip, Windows crée souvent un sous-dossier. Il faut être dans le dossier qui contient le fichier `package.json`.
+2. Clique dans la barre d’adresse en haut, efface le texte, tape `cmd` puis appuie sur **Entrée**. Une fenêtre noire s’ouvre : c’est le terminal, déjà placé dans le bon dossier.
 3. Vérifie que Node est bien installé en tapant :
 
    ```
@@ -39,7 +39,7 @@ npm install
 
 1. Dans le dossier du jeu, copie le fichier `.env.example` et renomme la copie en `.env` (juste `.env`, sans rien avant le point).
    En ligne de commande : `copy .env.example .env`
-2. Ouvre `.env` avec le Bloc-notes et remplace `change-moi` par le mot de passe de ton choix :
+2. Ouvre `.env` avec le Bloc-notes (commande : `notepad .env`) et remplace `change-moi` par le mot de passe de ton choix :
 
    ```
    GAME_PASSWORD=mon-super-mot-de-passe
@@ -93,7 +93,17 @@ Ouvre plusieurs **onglets** sur le jeu : chaque onglet est un joueur différent.
 
 ---
 
-## 4. Jouer avec tes amis
+## 4. L’atelier solo (créer son personnage)
+
+Sur la page d’accueil, clique sur **« S’entraîner dans l’atelier (solo) »** (ou va directement sur `http://localhost:3000/#atelier`). Pas besoin de mot de passe pour l’atelier.
+
+- À gauche, les onglets : Visage, Cheveux, Corps, Tenue, Accessoires, Fond et pose.
+- À droite, les réglages : vignettes cliquables, curseurs et nuanciers (le « + » arc-en-ciel permet de choisir n’importe quelle couleur).
+- En haut : **Annuler** (Ctrl+Z), **Rétablir** (Ctrl+Y) et **Tout aléatoire**. Chaque onglet a aussi son bouton **Aléatoire**.
+- Sous l’aperçu : **Zoom visage** et des boutons **▶ Tester** pour voir le personnage bouger (salut, victoire, rire).
+- Le personnage est gardé dans le navigateur : en revenant plus tard, tu le retrouves.
+
+## 5. Jouer avec tes amis
 
 ### Sur le même réseau (même box / même Wi-Fi)
 
@@ -135,12 +145,15 @@ Si Tailscale n’est pas possible, `cloudflared` crée une adresse publique temp
 
 ---
 
-## 5. Organisation du projet
+## 6. Organisation du projet
 
 ```
 shared/   Code commun au serveur et au client (règles, messages réseau, validation Zod)
 server/   Le serveur : Express + Socket.IO, garde l’état des parties en mémoire
 client/   Le jeu dans le navigateur : Vite + React
+  src/styles/      Les packs de style (un dossier par style) et les formes communes
+  src/anim/        Le moteur d’animation et les emotes (fichiers JSON faciles à modifier)
+  src/editor/      L’éditeur de personnage
 ```
 
 Tout le code est commenté en français.

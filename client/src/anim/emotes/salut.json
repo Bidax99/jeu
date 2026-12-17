@@ -1,0 +1,33 @@
+{
+  "id": "salut",
+  "name": "Salut",
+  "duration": 2200,
+  "tracks": {
+    "bras-d-haut": [
+      { "t": 0.15, "r": 150, "ease": "rebond" },
+      { "t": 0.85, "r": 150 }
+    ],
+    "bras-d-bas": [
+      { "t": 0.15, "r": 10 },
+      { "t": 0.27, "r": -25 },
+      { "t": 0.39, "r": 20 },
+      { "t": 0.51, "r": -25 },
+      { "t": 0.63, "r": 20 },
+      { "t": 0.75, "r": -10 }
+    ],
+    "tete": [
+      { "t": 0.2, "r": -6 },
+      { "t": 0.8, "r": -6 }
+    ],
+    "torse": [
+      { "t": 0.2, "r": -2 },
+      { "t": 0.8, "r": -2 }
+    ]
+  },
+  "expressions": [
+    { "t": 0.05, "mouth": "sourire" },
+    { "t": 0.5, "eyes": "joie" },
+    { "t": 0.9, "eyes": "ouverts" }
+  ],
+  "effects": [{ "t": 0.25, "effect": "eclats", "length": 0.5 }]
+}

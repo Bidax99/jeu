@@ -13,6 +13,9 @@ export function Home() {
       <Logo />
       <p className="tagline">Crée un héros sur un thème imposé, puis vote pour le plus réussi.</p>
       <div className="card home-card">{connected ? <RoomForm /> : <PasswordForm />}</div>
+      <a className="btn btn--ghost atelier-link" href="#atelier">
+        🎨 S’entraîner dans l’atelier (solo)
+      </a>
     </main>
   );
 }
