@@ -22,9 +22,12 @@ const FACE_HALVES: Record<string, Pt[]> = {
 export function faceOutline(ctx: DrawContext): string {
   const { c, U } = ctx;
   const jaw = lerp(0.82, 1.16, c.face.jaw);
+  const taper = ctx.f.chinTaper;
   const half = FACE_HALVES[c.face.shape]!.map(([u, v]) => {
     // La mâchoire n'élargit que le bas du visage.
-    const k = v > 0.2 ? lerp(1, jaw, Math.min(1, (v - 0.2) / 0.6)) : 1;
+    let k = v > 0.2 ? lerp(1, jaw, Math.min(1, (v - 0.2) / 0.6)) : 1;
+    // Menton affiné selon le style (pointu en Animé).
+    if (v > 0.25) k *= 1 - taper * Math.min(1, (v - 0.25) / 0.7);
     return U(u * k, v);
   });
   const pts = mirrorHalf(half, ctx.L.head.cx);
@@ -109,10 +112,12 @@ function drawMarks(ctx: DrawContext): string {
   if (m.freckles) {
     const rand = seededRandom(7);
     const color = shade(c.face.skin, 0.32);
+    // Plus discrètes dans les styles détaillés.
+    const k = ctx.f.look === 'cartoon' ? 1 : 0.6;
     for (const s of [-1, 1]) {
       for (let i = 0; i < 7; i++) {
         const [x, y] = U(s * (0.32 + rand() * 0.32), 0.22 + rand() * 0.22);
-        svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.3 + rand() * 1).toFixed(1)}" fill="${color}" opacity="0.75"/>`;
+        svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${((1.3 + rand() * 1) * k).toFixed(1)}" fill="${color}" opacity="${0.75 * k}"/>`;
       }
       // quelques taches sur le nez
       const [x, y] = U(s * 0.12, 0.3);
@@ -242,6 +247,8 @@ export function drawEyes(ctx: DrawContext): string {
 }
 
 function openEye(ctx: DrawContext, g: EyeGeom, side: -1 | 1): string {
+  if (ctx.f.look === 'anime') return openEyeAnime(ctx, { ...g, top: g.top * 1.22, bottom: g.bottom * 1.05 }, side);
+  if (ctx.f.look === 'realiste') return openEyeRealistic(ctx, { ...g, top: g.top * 0.9, bottom: g.bottom * 0.85 }, side);
   const { c, p, b, f } = ctx;
   const ink = p.ink;
   const outline = eyePath(g, side);
@@ -289,6 +296,120 @@ function openEye(ctx: DrawContext, g: EyeGeom, side: -1 | 1): string {
     const ox = g.cx + side * g.w;
     const oy = g.cy - g.tilt;
     svg += `<path d="M${ox - side * g.w * 0.5} ${oy - g.top * 0.75}L${ox + side * g.w * 0.55} ${oy - g.top * 0.6}L${ox} ${oy + 1}Z" fill="${c.face.marks.color}" stroke="${ink}" stroke-width="1"/>`;
+  }
+  return svg;
+}
+
+/** Paupière tombante commune aux trois façons de dessiner l'œil. */
+function droopyLid(ctx: DrawContext, g: EyeGeom, color: string, width: number): string {
+  if (g.lid <= 0) return '';
+  const lidY = g.cy - g.top * 1.3 + g.top * 2.2 * g.lid;
+  return (
+    `<rect x="${g.cx - g.w * 1.5}" y="${g.cy - g.top * 2}" width="${g.w * 3}" height="${lidY - (g.cy - g.top * 2)}" fill="${ctx.c.face.skin}"/>` +
+    `<path d="M${g.cx - g.w * 1.3} ${lidY}Q${g.cx} ${lidY + g.top * 0.25} ${g.cx + g.w * 1.3} ${lidY}" stroke="${color}" stroke-width="${width}" fill="none"/>`
+  );
+}
+
+/**
+ * Œil « animé » : très grand, iris ovale en dégradé vertical (sombre en haut, clair en bas),
+ * gros reflets blancs, et paupière supérieure épaisse avec une petite « aile » au coin.
+ */
+function openEyeAnime(ctx: DrawContext, g: EyeGeom, side: -1 | 1): string {
+  const { c, p, b, f } = ctx;
+  const ink = p.ink;
+  const outline = eyePath(g, side);
+  const clip = b.clip(outline);
+  const iris = c.face.eyes.iris;
+  const ir = Math.min(g.w, g.top) * f.irisRatio;
+  const ix = g.cx + side * g.w * 0.06;
+  const iy = g.cy + g.top * 0.08;
+  const irisFill = b.linear([
+    [0, shade(iris, 0.6)],
+    [0.45, iris],
+    [0.85, mix(iris, '#ffffff', 0.45)],
+    [1, mix(iris, '#ffffff', 0.6)],
+  ]);
+  let svg = `<path d="${outline}" fill="#ffffff"/>`;
+  svg += `<g clip-path="${clip}">`;
+  svg += `<ellipse cx="${ix}" cy="${iy}" rx="${ir * 0.82}" ry="${ir * 1.22}" fill="${irisFill}"/>`;
+  svg += `<ellipse cx="${ix}" cy="${iy}" rx="${ir * 0.82}" ry="${ir * 1.22}" fill="none" stroke="${shade(iris, 0.65)}" stroke-width="1.4"/>`;
+  svg += `<ellipse cx="${ix}" cy="${iy + ir * 0.05}" rx="${ir * 0.34}" ry="${ir * 0.55}" fill="${shade(iris, 0.8)}"/>`;
+  // Ombre portée de la paupière sur le haut de l'œil (cel-shading net)
+  svg += `<ellipse cx="${g.cx}" cy="${g.cy - g.top * 1.05}" rx="${g.w * 1.3}" ry="${g.top * 0.55}" fill="${shadowOf(iris, 0.55)}" opacity="0.45"/>`;
+  // Reflets : un grand ovale, un petit rond, un trait courbe en bas
+  svg += `<ellipse cx="${ix - side * ir * 0.3}" cy="${iy - ir * 0.5}" rx="${ir * 0.3}" ry="${ir * 0.42}" fill="#fff" transform="rotate(${side * -20} ${ix - side * ir * 0.3} ${iy - ir * 0.5})"/>`;
+  svg += `<circle cx="${ix + side * ir * 0.35}" cy="${iy + ir * 0.55}" r="${ir * 0.14}" fill="#fff"/>`;
+  svg += `<path d="M${ix - ir * 0.55} ${iy + ir * 0.75}Q${ix} ${iy + ir * 1.05} ${ix + ir * 0.55} ${iy + ir * 0.75}" stroke="#fff" stroke-width="1.3" fill="none" opacity="0.7"/>`;
+  svg += droopyLid(ctx, g, ink, 2.4);
+  svg += `</g>`;
+  // Paupière supérieure épaisse, plus marquée vers l'extérieur, avec une petite « aile »
+  const ox = g.cx + side * g.w;
+  const oy = g.cy - g.tilt;
+  svg += p.line(upperLid(g, side, 1), ink, p.lineWidth * 1.9);
+  svg += `<path d="M${ox - side * g.w * 0.25} ${oy - g.top * 0.55}L${ox + side * g.w * 0.32} ${oy - g.top * 0.35}L${ox - side * 1} ${oy + 2}Z" fill="${ink}"/>`;
+  // Paupière inférieure : juste un petit trait côté extérieur
+  svg += p.line(`M${g.cx + side * g.w * 0.2} ${g.cy + g.bottom * 1.02}Q${g.cx + side * g.w * 0.75} ${g.cy + g.bottom * 0.9} ${ox - side * 1} ${oy + 3}`, ink, 1.4, { opacity: 0.8 });
+  svg += lashes(ctx, g, side);
+  if (c.face.marks.makeup === 'eyeliner') {
+    svg += `<path d="M${ox - side * g.w * 0.4} ${oy - g.top * 0.7}L${ox + side * g.w * 0.65} ${oy - g.top * 0.75}L${ox} ${oy + 1}Z" fill="${c.face.marks.color}"/>`;
+  }
+  return svg;
+}
+
+/**
+ * Œil « semi-réaliste » : iris plus petit avec un anneau sombre et des fibres,
+ * coin intérieur rosé, pli de paupière, traits doux (pas d'encre noire épaisse).
+ */
+function openEyeRealistic(ctx: DrawContext, g: EyeGeom, side: -1 | 1): string {
+  const { c, b, f } = ctx;
+  const skin = c.face.skin;
+  const lineCol = shade(skin, 0.62);
+  const outline = eyePath(g, side);
+  const clip = b.clip(outline);
+  const iris = c.face.eyes.iris;
+  const ir = Math.min(g.top, g.bottom * 1.25) * f.irisRatio * 1.35;
+  const ix = g.cx + side * g.w * 0.05;
+  const iy = g.cy + g.top * 0.02;
+  const sclera = b.radial([
+    [0, '#fbf8f4'],
+    [0.7, '#efe6e0'],
+    [1, '#cdbdb6'],
+  ]);
+  const irisFill = b.radial([
+    [0, mix(iris, '#fff3c8', 0.35)],
+    [0.45, iris],
+    [0.82, shade(iris, 0.3)],
+    [1, shade(iris, 0.75)],
+  ]);
+  let svg = `<path d="${outline}" fill="${sclera}"/>`;
+  svg += `<g clip-path="${clip}">`;
+  svg += `<circle cx="${ix}" cy="${iy}" r="${ir}" fill="${irisFill}"/>`;
+  // Fibres de l'iris
+  let fibers = '';
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    fibers += `M${(ix + Math.cos(a) * ir * 0.42).toFixed(1)} ${(iy + Math.sin(a) * ir * 0.42).toFixed(1)}L${(ix + Math.cos(a) * ir * 0.88).toFixed(1)} ${(iy + Math.sin(a) * ir * 0.88).toFixed(1)}`;
+  }
+  svg += `<path d="${fibers}" stroke="${mix(iris, '#ffffff', 0.5)}" stroke-width="0.6" opacity="0.45"/>`;
+  svg += `<circle cx="${ix}" cy="${iy}" r="${ir * 0.36}" fill="#0f0a0c"/>`;
+  // Ombre douce de la paupière
+  svg += `<ellipse cx="${g.cx}" cy="${g.cy - g.top * 1.0}" rx="${g.w * 1.3}" ry="${g.top * 0.7}" fill="${shadowOf(skin, 0.5)}" opacity="0.4"/>`;
+  svg += `<circle cx="${ix - ir * 0.35}" cy="${iy - ir * 0.38}" r="${ir * 0.18}" fill="#fff" opacity="0.92"/>`;
+  svg += `<circle cx="${ix + ir * 0.3}" cy="${iy + ir * 0.35}" r="${ir * 0.07}" fill="#fff" opacity="0.6"/>`;
+  svg += droopyLid(ctx, g, lineCol, 1.6);
+  svg += `</g>`;
+  // Coin intérieur rosé
+  svg += `<ellipse cx="${g.cx - side * g.w * 0.93}" cy="${g.cy + 1}" rx="${g.w * 0.12}" ry="${g.bottom * 0.35}" fill="#e39a9a" opacity="0.7"/>`;
+  // Paupière supérieure, pli au-dessus, paupière inférieure légère
+  svg += `<path d="${upperLid(g, side, 0.5)}" fill="none" stroke="#2a1a1a" stroke-width="2" stroke-linecap="round" opacity="0.85"/>`;
+  const crease = upperLid({ ...g, cy: g.cy - g.top * 0.55, top: g.top * 0.9, w: g.w * 0.95 }, side);
+  svg += `<path d="${crease}" fill="none" stroke="${lineCol}" stroke-width="1.2" opacity="0.5"/>`;
+  svg += `<path d="M${g.cx - side * g.w * 0.8} ${g.cy + g.bottom * 0.95}Q${g.cx} ${g.cy + g.bottom * 1.35} ${g.cx + side * g.w * 0.95} ${g.cy - g.tilt + 1}" fill="none" stroke="${lineCol}" stroke-width="1" opacity="0.45"/>`;
+  svg += lashes(ctx, g, side);
+  if (c.face.marks.makeup === 'eyeliner') {
+    const ox = g.cx + side * g.w;
+    const oy = g.cy - g.tilt;
+    svg += `<path d="M${ox - side * g.w * 0.6} ${oy - g.top * 0.8}L${ox + side * g.w * 0.45} ${oy - g.top * 0.55}L${ox} ${oy}Z" fill="${c.face.marks.color}" opacity="0.85"/>`;
   }
   return svg;
 }
@@ -367,6 +488,8 @@ export function drawBrow(ctx: DrawContext, side: -1 | 1): string {
 // ---------------------------------------------------------------------------
 
 export function drawNose(ctx: DrawContext): string {
+  if (ctx.f.look === 'anime') return drawNoseAnime(ctx);
+  if (ctx.f.look === 'realiste') return drawNoseRealistic(ctx);
   const { c, U, p, f } = ctx;
   const n = c.face.nose;
   const k = lerp(0.75, 1.3, n.size) * f.noseScale;
@@ -412,6 +535,65 @@ export function drawNose(ctx: DrawContext): string {
   return svg;
 }
 
+/** Nez « animé » : presque rien, un petit trait et une ombre nette. */
+function drawNoseAnime(ctx: DrawContext): string {
+  const { c, U, p, f } = ctx;
+  const n = c.face.nose;
+  const k = lerp(0.75, 1.3, n.size) * f.noseScale;
+  const [x, y] = U(0, 0.34);
+  const s = ctx.L.head.rx * 0.1 * k;
+  const dark = shadowOf(c.face.skin, 0.4);
+  const lift = n.shape === 'retrousse' ? -s * 0.4 : n.shape === 'aquilin' ? s * 0.3 : 0;
+  const len = n.shape === 'pointu' || n.shape === 'aquilin' ? 1.4 : n.shape === 'bouton' ? 0.8 : 1;
+  let svg = `<path d="M${x + s * 0.2} ${y - s * 2 * len}L${x + s * 1.1} ${y + s * 0.5 + lift}L${x + s * 0.1} ${y + s * 0.8}Z" fill="${dark}" opacity="0.45"/>`;
+  svg += p.line(`M${x + s * 0.6} ${y + s * 0.35 + lift}L${x + s * 0.1} ${y + s * 0.8}`, p.ink, 1.8, { opacity: 0.85 });
+  if (n.shape === 'large') svg += p.line(`M${x - s * 1.1} ${y + s * 0.7}q${s * 0.3} ${s * 0.3} ${s * 0.6} ${s * 0.2}`, p.ink, 1.4, { opacity: 0.6 });
+  return svg;
+}
+
+/** Nez « semi-réaliste » : modelé par la lumière (ombre de l'arête, narines, reflet), sans contour. */
+function drawNoseRealistic(ctx: DrawContext): string {
+  const { c, U, b, f } = ctx;
+  const n = c.face.nose;
+  const k = lerp(0.8, 1.25, n.size) * f.noseScale;
+  const [x, y] = U(0, 0.36);
+  const s = ctx.L.head.rx * 0.1 * k;
+  const skin = c.face.skin;
+  const dark = shadowOf(skin, 0.55);
+  // Paramètres par forme : largeur des ailes, longueur, bosse, nez relevé.
+  const P = {
+    bouton: { w: 1.1, len: 2.4, bump: 0, up: 0.2, tip: 1.2 },
+    droit: { w: 1.2, len: 3.2, bump: 0, up: 0, tip: 1 },
+    aquilin: { w: 1.2, len: 3.4, bump: 0.8, up: -0.3, tip: 1 },
+    large: { w: 1.75, len: 2.8, bump: 0, up: 0, tip: 1.3 },
+    pointu: { w: 1.0, len: 3.6, bump: 0.2, up: -0.2, tip: 0.8 },
+    retrousse: { w: 1.15, len: 2.6, bump: -0.3, up: 0.5, tip: 1.1 },
+  }[n.shape];
+  const tipY = y + s * (0.3 - P.up);
+  // Ombre de l'arête (côté droit de l'écran, la lumière vient d'en haut à gauche)
+  const ridge = b.linear(
+    [
+      [0, dark, 0],
+      [1, dark, 0.55],
+    ],
+    0,
+    0,
+    1,
+    0,
+  );
+  let svg = `<path d="M${x + s * 0.2} ${y - s * P.len}Q${x + s * (0.9 + P.bump)} ${y - s * P.len * 0.4} ${x + s * 1.1} ${tipY}L${x + s * 0.35} ${tipY + s * 0.3}Q${x + s * 0.5} ${y - s * P.len * 0.5} ${x - s * 0.1} ${y - s * P.len}Z" fill="${ridge}"/>`;
+  // Ombre sous le nez
+  svg += `<ellipse cx="${x + s * 0.2}" cy="${tipY + s * 1.0}" rx="${s * P.w * 1.1}" ry="${s * 0.45}" fill="${dark}" opacity="0.35"/>`;
+  // Ailes du nez et narines
+  for (const side of [-1, 1]) {
+    svg += `<path d="M${x + side * s * P.w * 0.55} ${tipY - s * 0.5}Q${x + side * s * P.w * 1.15} ${tipY + s * 0.1} ${x + side * s * P.w * 0.6} ${tipY + s * 0.75}" fill="none" stroke="${dark}" stroke-width="1.3" opacity="0.55" stroke-linecap="round"/>`;
+    svg += `<ellipse cx="${x + side * s * P.w * 0.42}" cy="${tipY + s * 0.62}" rx="${s * 0.32}" ry="${s * 0.17}" fill="${shade(skin, 0.6)}" opacity="0.7" transform="rotate(${side * 15} ${x + side * s * P.w * 0.42} ${tipY + s * 0.62})"/>`;
+  }
+  // Reflet sur le bout du nez
+  svg += `<ellipse cx="${x - s * 0.15}" cy="${tipY - s * 0.15}" rx="${s * 0.45 * P.tip}" ry="${s * 0.3 * P.tip}" fill="#fff6ea" opacity="0.4"/>`;
+  return svg;
+}
+
 // ---------------------------------------------------------------------------
 // Bouche : on dessine TOUTES les expressions, seule la bonne est visible.
 // Le moteur d'animation change l'expression en affichant une autre variante.
@@ -437,6 +619,8 @@ function drawMouth(ctx: DrawContext, expr: ExpressionId): string {
   const lipColor = mix(m.lipColor, c.face.skin, 0.35);
   const inside = '#6b1f35';
   const tongue = '#e8737f';
+  // Trait de la bouche : plus fin en Animé et en Semi-réaliste.
+  const mw = f.look === 'cartoon' ? 2.6 : f.look === 'anime' ? 1.9 : 1.3;
   let svg = '';
 
   const lowerLip = (yy: number, width: number) =>
@@ -456,7 +640,7 @@ function drawMouth(ctx: DrawContext, expr: ExpressionId): string {
       const clip = ctx.b.clip(d);
       svg += `<path d="${d}" fill="${inside}"/>`;
       svg += `<g clip-path="${clip}"><rect x="${x - w}" y="${y - 6}" width="${w * 2}" height="${w * 0.32 + 5}" fill="#fff"/><ellipse cx="${x}" cy="${y + w * 0.95}" rx="${w * 0.55}" ry="${w * 0.38}" fill="${tongue}"/></g>`;
-      svg += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round"/>`;
+      svg += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${mw}" stroke-linejoin="round"/>`;
       svg += corners(y - 2, w, 3);
       break;
     }
@@ -466,12 +650,12 @@ function drawMouth(ctx: DrawContext, expr: ExpressionId): string {
       const clip = ctx.b.clip(d);
       svg += `<path d="${d}" fill="${inside}"/>`;
       svg += `<g clip-path="${clip}"><rect x="${x - ww}" y="${y - 8}" width="${ww * 2}" height="${ww * 0.3 + 6}" fill="#fff"/><ellipse cx="${x}" cy="${y + ww * 1.3}" rx="${ww * 0.6}" ry="${ww * 0.5}" fill="${tongue}"/></g>`;
-      svg += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round"/>`;
+      svg += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${mw}" stroke-linejoin="round"/>`;
       break;
     }
     case 'colere': {
       const d = `M${x - w} ${y + 4}Q${x} ${y - 5} ${x + w} ${y + 4}L${x + w * 0.85} ${y + w * 0.55}Q${x} ${y + w * 0.4} ${x - w * 0.85} ${y + w * 0.55}Z`;
-      svg += `<path d="${d}" fill="#fff" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round"/>`;
+      svg += `<path d="${d}" fill="#fff" stroke="${ink}" stroke-width="${mw}" stroke-linejoin="round"/>`;
       // dents serrées
       const midY = y + w * 0.25;
       svg += p.line(`M${x - w * 0.9} ${midY}Q${x} ${midY - 3} ${x + w * 0.9} ${midY}`, ink, 1.6);
@@ -480,7 +664,7 @@ function drawMouth(ctx: DrawContext, expr: ExpressionId): string {
     }
     case 'surprise': {
       const r = w * 0.48;
-      svg += `<ellipse cx="${x}" cy="${y + r * 0.6}" rx="${r * 0.85}" ry="${r * 1.15}" fill="${inside}" stroke="${ink}" stroke-width="2.6"/>`;
+      svg += `<ellipse cx="${x}" cy="${y + r * 0.6}" rx="${r * 0.85}" ry="${r * 1.15}" fill="${inside}" stroke="${ink}" stroke-width="${mw}"/>`;
       svg += `<ellipse cx="${x}" cy="${y + r * 1.25}" rx="${r * 0.5}" ry="${r * 0.35}" fill="${tongue}"/>`;
       break;
     }

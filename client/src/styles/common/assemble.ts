@@ -15,6 +15,7 @@ import {
 } from '@atelier/shared';
 import { SvgBuilder, type Painter } from './builder';
 import { makeHeadMapper, type DrawContext, type Flavor } from './context';
+export type { DrawContext };
 import { computeLayout, type Layout, type Proportions } from './layout';
 import { drawArmSkin, drawFoot, drawHand, drawLegSkin, drawNeck, drawTorsoSkin, type Side } from './parts/body';
 import { drawBrow, drawEyes, drawHead, drawMouthVariants, drawNose, drawSideEars, drawTopEars } from './parts/face';
@@ -48,10 +49,30 @@ import { drawBackground, drawGroundShadow } from './parts/scene';
 /** Objets tenus droits quelle que soit la position du bras. */
 const UPRIGHT_ITEMS = new Set(['baton', 'arc', 'bouclier', 'livre', 'lanterne', 'potion']);
 
+/** Décorations propres à un style (lueurs, particules, éclairage...), en plus du personnage. */
+export interface DecorOptions {
+  /** Image fixe : pas d'animation. */
+  still: boolean;
+  /** Le décor de fond est-il dessiné ? */
+  background: boolean;
+}
+
+export interface StyleDecor {
+  /** Derrière le personnage, devant le décor (aura, cercle de runes...). */
+  behind?: (ctx: DrawContext, o: DecorOptions) => string;
+  /** Devant tout (particules, éclairage d'ambiance...). */
+  front?: (ctx: DrawContext, o: DecorOptions) => string;
+  /** Ajouts attachés à la tête (ex. yeux lumineux) : ils suivent ses mouvements. */
+  head?: (ctx: DrawContext) => string;
+  /** Filtre SVG appliqué à tout le personnage (renvoie l'attribut filter, ex. url(#...)). */
+  characterFilter?: (b: SvgBuilder) => string;
+}
+
 export interface StyleConfig {
   proportions: Proportions;
   flavor: Flavor;
   painter: (b: SvgBuilder) => Painter;
+  decor?: StyleDecor;
 }
 
 /** Cadrage (viewBox) selon la zone demandée. */
@@ -85,6 +106,11 @@ export function renderCharacter(c: CharacterData, cfg: StyleConfig, opts: Render
   // ---------- Décor ----------
   if (opts.background !== false) b.add(null, drawBackground(ctx, c.scene.background));
   b.add(null, drawGroundShadow(ctx));
+  const decorOpts = { still: !!opts.still, background: opts.background !== false };
+  if (cfg.decor?.behind) b.add(null, cfg.decor.behind(ctx, decorOpts));
+  // Tout le personnage est regroupé, pour pouvoir lui appliquer un filtre (rendu « peinture »).
+  const filter = cfg.decor?.characterFilter?.(b);
+  b.add(null, filter ? `<g filter="${filter}">` : '<g>');
 
   // ---------- Arrière-plan du personnage ----------
   b.add('cape', drawCapeBack(ctx));
@@ -128,6 +154,9 @@ export function renderCharacter(c: CharacterData, cfg: StyleConfig, opts: Render
     b.add(`main-${side}`, (upright ? '' : item) + drawHand(ctx, side));
     if (upright && inFront) b.add('objet', item);
   }
+  if (cfg.decor?.head) b.add('tete', cfg.decor.head(ctx));
+  b.add(null, '</g>');
+  if (cfg.decor?.front) b.add(null, cfg.decor.front(ctx, decorOpts));
 
   // ---------- Pose de départ ----------
   const pose = opts.pose ?? addPoses(POSE_DATA[c.scene.pose], EXPRESSION_POSE[c.face.mouth.expression]);

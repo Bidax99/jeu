@@ -129,3 +129,23 @@ export function translatePath(d: string, dx: number, dy: number): string {
   }
   return out;
 }
+
+/**
+ * Boîte englobante approximative d'un chemin en coordonnées absolues (points de contrôle inclus).
+ * Renvoie null si le chemin utilise des commandes relatives ou des arcs (calcul impossible simplement).
+ */
+export function pathBBox(d: string): [number, number, number, number] | null {
+  if (/[a-yA]/.test(d.replace(/[eE][-+]?\d/g, ''))) return null;
+  const nums = d.match(/-?\d*\.?\d+(?:e-?\d+)?/g);
+  if (!nums || nums.length < 4) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    const x = Number(nums[i]);
+    const y = Number(nums[i + 1]);
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  return [x0, y0, x1, y1];
+}

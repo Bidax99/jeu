@@ -32,8 +32,8 @@ const CharacterViewInner = forwardRef<CharacterViewHandle, Props>(function Chara
   const animator = useRef<CharacterAnimator | null>(null);
 
   const svg = useMemo(
-    () => getStylePack(character.style).render(character, { idPrefix, focus, background, pose }),
-    [character, idPrefix, focus, background, pose],
+    () => getStylePack(character.style).render(character, { idPrefix, focus, background, pose, still: !animated }),
+    [character, idPrefix, focus, background, pose, animated],
   );
 
   useEffect(() => {

@@ -11,7 +11,7 @@ const Thumb = memo(function Thumb(props: { character: CharacterData; focus: Focu
   // Les vignettes sont des images (et non du SVG dans la page) : le navigateur les dessine bien plus vite.
   const src = useMemo(() => {
     const pose = props.keepPose ? undefined : addPoses(POSE_DATA.droite, EXPRESSION_POSE[c.face.mouth.expression]);
-    const svg = getStylePack(c.style).render(c, { idPrefix: 't', focus: props.focus, background: props.background, pose });
+    const svg = getStylePack(c.style).render(c, { idPrefix: 't', focus: props.focus, background: props.background, pose, still: true });
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }, [c, props.focus, props.background, props.keepPose]);
   return <img className="thumb__view" src={src} alt="" draggable={false} />;

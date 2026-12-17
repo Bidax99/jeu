@@ -25,6 +25,8 @@ export interface RenderOptions {
   background?: boolean;
   /** Pose de départ (défaut : celle du personnage). */
   pose?: Pose;
+  /** Image fixe : pas d'effets animés (particules, runes qui tournent). Pour les vignettes. */
+  still?: boolean;
 }
 
 export interface StylePack {

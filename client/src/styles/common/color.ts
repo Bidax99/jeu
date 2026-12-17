@@ -40,3 +40,11 @@ export function luminance(color: string): number {
   const [r, g, b] = toRgb(color);
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 }
+
+/** Saturation approximative entre 0 (gris) et 1 (couleur pure). */
+export function saturation(color: string): number {
+  const c = toRgb(color);
+  const max = Math.max(...c);
+  const min = Math.min(...c);
+  return max === 0 ? 0 : (max - min) / max;
+}

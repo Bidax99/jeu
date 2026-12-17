@@ -124,7 +124,7 @@ export function Editor({ initial, onChange, allowedStyles = STYLE_IDS, header }:
                 key={id}
                 className={id === c.style ? 'chip chip--on' : 'chip'}
                 disabled={!available}
-                title={available ? '' : STYLE_PACKS[id] ? 'Style non autorisé dans cette partie' : 'Arrive à l’étape 4'}
+                title={available ? '' : 'Style non autorisé dans cette partie'}
                 onClick={() => update('style', id)}
               >
                 {STYLE_NAMES[id]}

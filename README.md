@@ -4,7 +4,7 @@ Un jeu de soirée entre amis : chacun crée un personnage sur un thème imposé,
 
 Le jeu tourne **sur ton PC**. Tes amis le rejoignent depuis leur navigateur. Pas de compte, pas d’hébergement, rien de payant, et ça marche même sans Internet.
 
-> **État actuel : étape 3 sur 6.** Une partie complète se joue : création chronométrée sur un thème, défilé anonyme, vote par étoiles, résultats, podium, galerie et export PNG. Pour l’instant, seul le style Cartoon est disponible et la phase Pouvoirs n’a qu’un écran d’attente (elles arrivent aux étapes 4 et 5).
+> **État actuel : étape 4 sur 6.** Une partie complète se joue (création chronométrée, défilé anonyme, vote, résultats, podium, export PNG) avec **4 styles** : Cartoon, Animé, Semi-réaliste et Fantasy. La phase Pouvoirs n’a pour l’instant qu’un écran d’attente (elle arrive à l’étape 5).
 
 ---
 
@@ -113,6 +113,10 @@ Sur la page d’accueil, clique sur **« S’entraîner dans l’atelier (solo) 
 - En haut : **Annuler** (Ctrl+Z), **Rétablir** (Ctrl+Y) et **Tout aléatoire**. Chaque onglet a aussi son bouton **Aléatoire**.
 - Sous l’aperçu : **Zoom visage** et des boutons **▶ Tester** pour voir le personnage bouger (salut, victoire, rire).
 - Le personnage est gardé dans le navigateur : en revenant plus tard, tu le retrouves.
+- Au-dessus de l’aperçu, choisis le **style** : le même personnage est redessiné en
+  **Cartoon** (contours épais, grosse tête), **Animé** (grands yeux brillants, ombres nettes),
+  **Semi-réaliste** (proportions réalistes, volumes peints, éclairage doux) ou
+  **Fantasy** (comme le semi-réaliste, avec aura, cercle de runes animé et particules magiques).
 
 ## 5. Jouer avec tes amis
 

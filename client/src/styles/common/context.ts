@@ -21,6 +21,10 @@ export interface Flavor {
   /** Taille du nez et de la bouche. */
   noseScale: number;
   mouthScale: number;
+  /** Façon de dessiner les détails du visage (yeux, nez). */
+  look: 'cartoon' | 'anime' | 'realiste';
+  /** Affinement du menton (0 = aucun, 0.3 = menton pointu). */
+  chinTaper: number;
 }
 
 export interface DrawContext {

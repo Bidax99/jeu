@@ -31,6 +31,8 @@ const config: StyleConfig = {
     hairSpikes: 0.6,
     noseScale: 1,
     mouthScale: 1.05,
+    look: 'cartoon',
+    chinTaper: 0,
   },
   painter: cartoonPainter,
 };
