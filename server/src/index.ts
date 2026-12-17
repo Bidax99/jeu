@@ -35,6 +35,17 @@ if (existsSync(clientDist)) {
 }
 
 // 0.0.0.0 = on accepte les connexions des autres appareils du réseau, pas seulement de ce PC.
+// Message clair si le port est déjà pris (le jeu tourne sans doute déjà dans un autre terminal).
+httpServer.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n❌ Le port ${config.port} est déjà utilisé.`);
+    console.error('   Le jeu tourne peut-être déjà dans un autre terminal : ferme-le,');
+    console.error('   ou choisis un autre port dans le fichier .env (par exemple PORT=3001).\n');
+    process.exit(1);
+  }
+  throw err;
+});
+
 httpServer.listen(config.port, '0.0.0.0', () => {
   console.log(`\n🎨 Atelier des Héros : serveur prêt sur le port ${config.port}`);
   console.log(`   Sur ce PC      : http://localhost:${config.port}`);

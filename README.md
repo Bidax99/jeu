@@ -4,7 +4,7 @@ Un jeu de soirée entre amis : chacun crée un personnage sur un thème imposé,
 
 Le jeu tourne **sur ton PC**. Tes amis le rejoignent depuis leur navigateur. Pas de compte, pas d’hébergement, rien de payant, et ça marche même sans Internet.
 
-> **État actuel : étape 5 sur 6.** Tout le jeu est jouable : création chronométrée, phase Pouvoirs (2 capacités + 2 emotes), défilé de 15 s par perso avec effets spéciaux, vote, résultats, podium, export PNG, 4 styles et emotes en direct (touches 1 à 4).
+> **Le jeu est complet (étape 6 sur 6).** 4 styles de dessin, phase Pouvoirs avec effets spéciaux, défilé, vote, podium, export PNG et emotes en direct. Pour comprendre comment il est construit (et comment ajouter un style 3D plus tard), lis [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -93,14 +93,18 @@ Ouvre plusieurs **onglets** sur le jeu : chaque onglet est un joueur différent.
 
 **Faire une partie complète rapide** (avec 2 ou 3 onglets) :
 
-1. L’hôte règle **Manches = 1**, **Phase Apparence = 1 min** et décoche **Phase Pouvoirs**, puis clique sur « Lancer la partie ».
+1. L’hôte règle **Manches = 1**, **Phase Apparence = 1 min**, **Phase Pouvoirs = 1 min**, puis clique sur « Lancer la partie ». (Pour aller encore plus vite, décoche « Phase Pouvoirs ».)
 2. Tous les onglets reçoivent le même thème. Crée ton perso (bips à 30 s et 10 s). Ton perso part tout seul au serveur toutes les 5 secondes.
-3. À zéro, c’est le **défilé** : chaque perso passe 8 secondes, sans le nom de son auteur.
-4. **Vote** : donne de 1 à 5 étoiles aux autres persos (pas au tien), puis « Valider mes votes ». Quand tout le monde a validé, on passe directement aux résultats.
-5. **Résultats** : les auteurs sont révélés. Points = moyenne des étoiles × 100, et +50 pour le meilleur perso.
-6. **Podium** : les 3 meilleurs, la galerie de toutes les manches, le bouton pour **télécharger ton perso en PNG**, et « Rejouer » pour l’hôte.
+3. **Phase Pouvoirs** : donne 2 capacités à ton perso (élément, forme, couleurs, nom…) et choisis 2 emotes. Le bouton **▶ Tester** montre l’effet.
+4. À zéro, c’est le **défilé** : chaque perso passe 15 secondes, sans le nom de son auteur (entrée, emote, capacité 1, capacité 2, emote).
+5. **Vote** : donne de 1 à 5 étoiles aux autres persos (pas au tien), puis « Valider mes votes ». Quand tout le monde a validé, on passe directement aux résultats.
+6. **Résultats** : les auteurs sont révélés. Points = moyenne des étoiles × 100, et +50 pour le meilleur perso.
+7. **Podium** : les 3 meilleurs, la galerie de toutes les manches, le bouton pour **télécharger ton perso en PNG**, et « Rejouer » pour l’hôte.
 
-Astuce : recharge un onglet (F5) en pleine création, tu retrouves ton perso là où tu l’avais laissé.
+Astuces :
+- Recharge un onglet (F5) en pleine création : tu retrouves ton perso là où tu l’avais laissé.
+- Au salon, aux résultats et au podium, appuie sur les touches **1, 2, 3, 4** (ou clique sur les boutons « Emotes ») : ton perso fait une emote chez tout le monde. Une emote toutes les 3 secondes maximum.
+- Les sons sont fabriqués par le jeu lui-même. Si tu n’entends rien, clique une fois dans la page (les navigateurs bloquent le son tant qu’on n’a pas cliqué).
 
 ---
 
@@ -111,12 +115,30 @@ Sur la page d’accueil, clique sur **« S’entraîner dans l’atelier (solo) 
 - À gauche, les onglets : Visage, Cheveux, Corps, Tenue, Accessoires, Fond et pose.
 - À droite, les réglages : vignettes cliquables, curseurs et nuanciers (le « + » arc-en-ciel permet de choisir n’importe quelle couleur).
 - En haut : **Annuler** (Ctrl+Z), **Rétablir** (Ctrl+Y) et **Tout aléatoire**. Chaque onglet a aussi son bouton **Aléatoire**.
-- Sous l’aperçu : **Zoom visage** et des boutons **▶ Tester** pour voir le personnage bouger (salut, victoire, rire).
+- Sous l’aperçu : **Zoom visage** et les 12 emotes à essayer (survole un bouton pour voir son nom).
 - Le personnage est gardé dans le navigateur : en revenant plus tard, tu le retrouves.
 - Au-dessus de l’aperçu, choisis le **style** : le même personnage est redessiné en
   **Cartoon** (contours épais, grosse tête), **Animé** (grands yeux brillants, ombres nettes),
   **Semi-réaliste** (proportions réalistes, volumes peints, éclairage doux) ou
   **Fantasy** (comme le semi-réaliste, avec aura, cercle de runes animé et particules magiques).
+- En haut, le bouton **✨ Pouvoirs** ouvre l’éditeur de capacités et d’emotes (le même que pendant la partie).
+  Tes 2 emotes choisies deviennent les touches 1 et 2 au salon.
+- Ton perso de l’atelier sert d’**avatar animé** dans le salon.
+
+### Les règles en bref
+
+- Une partie = 1 à 10 manches. Chaque manche a un **thème** tiré au sort (le même pour tous).
+- **Phase Apparence** (1 à 5 min) : crée ton perso. **Phase Pouvoirs** (1 à 3 min, désactivable par l’hôte) : 2 capacités + 2 emotes ; l’apparence ne peut plus changer.
+- **Défilé anonyme**, puis **vote** : 1 à 5 étoiles pour chaque perso sauf le tien (30 s).
+- **Points** = moyenne des étoiles reçues × 100. Le meilleur perso de la manche gagne **50 points de bonus** (tous les ex æquo aussi). Les points s’additionnent d’une manche à l’autre.
+- L’hôte peut **imposer un style** à tout le monde, ou limiter les styles autorisés.
+- Un joueur qui arrive en cours de partie joue à partir de la manche suivante.
+
+### Modifier ou ajouter des thèmes
+
+Les thèmes sont dans le fichier `server/src/data/themes.json` (plus de 60). Ouvre-le avec le Bloc-notes,
+ajoute une ligne entre guillemets suivie d’une virgule, par exemple `"Pirate de l’espace",`, et enregistre.
+Pas besoin de tout reconstruire : le fichier est relu au début de chaque partie.
 
 ## 5. Jouer avec tes amis
 
@@ -160,7 +182,24 @@ Si Tailscale n’est pas possible, `cloudflared` crée une adresse publique temp
 
 ---
 
-## 6. Organisation du projet
+## 6. Mettre à jour le jeu
+
+- Si tu as récupéré le jeu avec Git : `git pull`, puis `npm install`, puis `npm start`.
+- Si tu as téléchargé un zip : extrais le nouveau zip, **recopie ton fichier `.env`** dedans, puis `npm install` et `npm start`.
+
+## 7. En cas de problème
+
+| Problème | Solution |
+| --- | --- |
+| « npm n’est pas reconnu » | Node.js n’est pas installé, ou le terminal était ouvert avant l’installation : ferme-le et rouvre-le. |
+| PowerShell affiche « l’exécution de scripts est désactivée » | Utilise plutôt **cmd** (tape `cmd` dans la barre d’adresse de l’Explorateur, voir 1.b). |
+| « ENOENT … package.json » | Tu n’es pas dans le bon dossier : ouvre le terminal dans le dossier qui contient `package.json`. |
+| « Aucun mot de passe défini » | Crée le fichier `.env` (voir 1.d). |
+| « Le port 3000 est déjà utilisé » | Le jeu tourne déjà dans un autre terminal : ferme-le, ou change `PORT=3001` dans `.env`. |
+| Mes amis n’arrivent pas à se connecter | Vérifie le pare-feu et le réseau « Privé » (section 5), et qu’ils utilisent bien `http://` (pas `https://`) avec ton adresse IP. |
+| « Trop de tentatives » | 5 mauvais mots de passe d’affilée bloquent pendant 1 minute. |
+
+## 8. Organisation du projet
 
 ```
 shared/   Code commun au serveur et au client (règles, messages réseau, validation Zod)
@@ -169,6 +208,13 @@ client/   Le jeu dans le navigateur : Vite + React
   src/styles/      Les packs de style (un dossier par style) et les formes communes
   src/anim/        Le moteur d’animation et les emotes (fichiers JSON faciles à modifier)
   src/editor/      L’éditeur de personnage
+  src/powers/      Les capacités : éditeur, effets spéciaux (Canvas 2D), icônes, sons
+  src/game/        Les écrans de la partie (création, défilé, vote, résultats, podium)
 ```
 
-Tout le code est commenté en français.
+Tout le code est commenté en français. Les explications détaillées (et le plan pour un futur
+style 3D avec Three.js, MakeHuman/MPFB et VRM) sont dans [ARCHITECTURE.md](ARCHITECTURE.md).
+
+Tout ce qui est dessiné (personnages, décors, effets, icônes) est **généré par le code** : aucune
+image, aucune police ni aucun son n’est chargé depuis Internet. Les polices Fredoka et Nunito sont
+incluses dans le projet (licence libre SIL OFL).

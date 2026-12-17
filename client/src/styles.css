@@ -1836,3 +1836,78 @@ fieldset:disabled {
   border-radius: 10px;
   overflow: hidden;
 }
+
+/* ---------- Annonce de phase ---------- */
+.phase-banner {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(28, 18, 51, 0.65), rgba(28, 18, 51, 0) 70%);
+  animation: banner-fade 2.2s ease both;
+}
+
+.phase-banner__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 46px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #2a1230;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  transform: rotate(-2deg);
+  animation: banner-pop 2.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  text-align: center;
+}
+
+.phase-banner__inner strong {
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.05;
+}
+
+.phase-banner__inner span {
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+@keyframes banner-pop {
+  0% {
+    transform: rotate(-2deg) scale(0.3);
+    opacity: 0;
+  }
+  18%,
+  80% {
+    transform: rotate(-2deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-2deg) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes banner-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+}
+
+/* Respecte le réglage « réduire les animations » du système. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

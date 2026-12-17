@@ -1,5 +1,5 @@
 // Salon : liste des joueurs en temps réel et réglages de la partie (modifiables par l'hôte).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -9,6 +9,7 @@ import {
   type RoomState,
   type StyleId,
 } from '@atelier/shared';
+import { sounds } from '../audio';
 import { Logo } from '../components/Logo';
 import { EmoteKeys, PlayerAvatar } from '../game/LiveEmotes';
 import { loadAtelierCharacter, playerColor } from '../game/util';
@@ -33,6 +34,14 @@ export function Lobby({ room }: { room: RoomState }) {
     game.sendAvatar(loadAtelierCharacter());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.code, game.status]);
+
+  // Petit carillon quand quelqu'un arrive.
+  const count = room.players.length;
+  const prevCount = useRef(count);
+  useEffect(() => {
+    if (count > prevCount.current) sounds.join();
+    prevCount.current = count;
+  }, [count]);
 
   const connectedCount = room.players.filter((p) => p.connected).length;
   const canStart = connectedCount >= MIN_PLAYERS;

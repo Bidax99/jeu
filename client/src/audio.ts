@@ -70,6 +70,17 @@ export const sounds = {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'triangle', 0.2, i * 0.13));
     tone(1047, 0.6, 'triangle', 0.2, 0.55);
   },
+  /** Un joueur arrive dans le salon. */
+  join: () => {
+    tone(784, 0.12, 'triangle', 0.12);
+    tone(1175, 0.18, 'triangle', 0.12, 0.1);
+  },
+  /** Début d'une nouvelle phase (gong doux). */
+  phase: () => {
+    tone(392, 0.5, 'sine', 0.16);
+    tone(588, 0.5, 'sine', 0.1, 0.05);
+    tone(784, 0.6, 'triangle', 0.08, 0.12);
+  },
   /** Révélation des résultats. */
   reveal: () => [392, 523, 659].forEach((f, i) => tone(f, 0.18, 'sine', 0.18, i * 0.09)),
 };
